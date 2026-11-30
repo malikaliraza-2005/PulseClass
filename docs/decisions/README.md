@@ -12,7 +12,7 @@ Each ADR records **one** decision: its context, the decision itself, and its con
 | [0006](0006-store-raw-escape-on-output.md) | Store user text raw and escape it on output (`e()` / `textContent`) | Accepted |
 | [0007](0007-vendored-assets-offline.md) | Vendor Bootstrap and qrcodejs locally; no CDNs or external APIs | Accepted |
 | [0008](0008-question-status-enum.md) | Question lifecycle is `status ENUM('open','answered','hidden')` | Accepted |
-| [0009](0009-atkinson-hyperlegible-typeface.md) | Atkinson Hyperlegible Next and Mono, vendored as `woff2` | Proposed |
+| [0009](0009-atkinson-hyperlegible-typeface.md) | Atkinson Hyperlegible Next and Mono, vendored as `woff2` | Accepted |
 
 ## Template
 

@@ -1,6 +1,6 @@
 # ADR-0009: Atkinson Hyperlegible Next and Mono, vendored as `woff2`
 
-- Status: Proposed (owner review together with [design.md](../design.md))
+- Status: Accepted (2026-12-01, together with [design.md](../design.md))
 - Date: 2026-12-01
 - Related: [design.md §4.2](../design.md#42-typography), NFR-7, NFR-8, CSS-6; amends the "third-party files" rule of [ADR-0007](0007-vendored-assets-offline.md)
 

@@ -1,6 +1,6 @@
 # Design: UI/UX Direction and Design System
 
-Status: Proposed (owner review pending) · Date: 2026-12-01 · Related: [product.md](product.md), [requirements.md](requirements.md), [architecture.md §2–3](architecture.md#2-technology-mapping-grading-reference), [ADR-0009](decisions/0009-atkinson-hyperlegible-typeface.md)
+Status: **Accepted** by the owner on 2026-12-01 (including the breakdown strip, FR-5.3 AC5) · Date: 2026-12-01 · Related: [product.md](product.md), [requirements.md](requirements.md), [architecture.md §2–3](architecture.md#2-technology-mapping-grading-reference), [ADR-0009](decisions/0009-atkinson-hyperlegible-typeface.md)
 
 This document defines how PulseClass looks, reads and behaves. When a screen is built, it must follow this document. When this document and [requirements.md](requirements.md) disagree on *behaviour*, requirements wins. On *appearance*, this document wins.
 

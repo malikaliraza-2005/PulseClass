@@ -16,7 +16,7 @@ PulseClass is an anonymous, real-time lecture-feedback web app for a Web Lab OEL
 | Endpoints, envelopes, error codes | `docs/api.md` |
 | Libraries, XAMPP, LAN setup | `docs/integrations.md` |
 | Tests | `docs/testing.md` |
-| What to build next | `docs/implementation-plan.md` |
+| What to build next | `docs/implementation-plan.md` (rules and phase index), then the current phase file in `docs/phases/` |
 | Why something is the way it is | `docs/decisions/` |
 | Unresolved owner decisions | `docs/open-questions.md` |
 

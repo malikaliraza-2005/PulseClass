@@ -1,0 +1,52 @@
+# Phase 1: Foundation
+
+| | |
+| --- | --- |
+| **Status** | **Analysis**: waiting on owner confirmation before code is written |
+| **Slices** | S0 |
+| **Goal** | A working shell: the database is loaded, the shared PHP layer is in place, and the theme, fonts and SEO page head render on a blank page with no notices |
+| **Requirements** | SEC-1, SEC-4, SEC-10, NFR-10, CSS-1, SEO-1 to SEO-4, SEO-9 |
+| **Depends on** | [Phase 0](phase-0-readiness.md) gate |
+| **Next** | [Phase 2: Instructor accounts](phase-2-instructor-accounts.md) |
+| **Milestone** | M1 (part) |
+
+## Inputs to read
+- [database.md](../database.md) §3 and §5 (schema and seed, exactly as written)
+- [architecture.md](../architecture.md) §4–§7 (structure, module boundaries, lifecycle, cross-cutting concerns)
+- [design.md](../design.md) §4–§5 (tokens and theme layer)
+- [api.md](../api.md) §1 and §4 (envelope; the `apiRequest` contract)
+- [requirements.md §5](../requirements.md#5-seo-requirements) (SEO requirements)
+
+## Interfaces fixed before building
+- `seo_head(array $meta): void` is called by `header.php`. Keys: `title`, `description`, `robots`, `canonical`, `og`, `jsonld`.
+- View variables set by each page's logic block: `$pageTitle`, `$pageScripts` (an array of JS filenames), `$meta`, `$htmlClass`.
+- `apiRequest(path, {method, body})` and `showToast(message, variant)`, as in `api.md` §4.
+
+## Tasks
+
+| ID | Task | Agent | Group | Files |
+| --- | --- | --- | --- | --- |
+| P1-1 | `schema.sql` and `seed.sql`, exactly as in `database.md`; import them into a fresh DB | Backend Developer | ∥ A | `pulseclass/sql/*` |
+| P1-2 | `config.example.php` (committed) and `config.php` (git-ignored); `init.php`, `db.php`, and `functions.php` (`e`, `json_ok`, `json_error`, `read_json_body`, `require_method`) | Backend Developer | ∥ A → P1-1 | `config*.php`, `includes/{init,db,functions}.php` |
+| P1-3 | The theme layer and tokens from `design.md` §4–5, `@font-face`, base typography, `:focus-visible` | Frontend Developer | ∥ A | `assets/css/style.css` |
+| P1-4 | `api.js` (`apiRequest`, `showToast`), following `api.md` §4 | Frontend Developer | ∥ A | `assets/js/api.js` |
+| P1-5 | `seo_head($meta)`: title pattern, description, robots, canonical and OG slots; favicon and `theme-color`; `robots.txt` (SEO-4); `.htaccess` compression and caching (SEO-9) | SEO Specialist | ∥ A | `includes/seo.php`, `robots.txt`, `.htaccess`, `favicon.*` |
+| P1-6 | `header.php` and `footer.php`: landmarks, navbar, the `aria-live` toast region, deferred scripts, font preload, the anonymity footer, and the call to `seo_head()` | Frontend Developer | → P1-3, P1-5 | `includes/header.php`, `includes/footer.php` |
+| P1-7 | A temporary smoke page that uses the header and footer; confirm no notices | Frontend Developer | → P1-2, P1-6 | Temporary, deleted after the gate |
+| P1-8 | Reviews: Code (structure, `init` order), Security (SEC-1, SEC-4, SEC-10 skeleton), UI (tokens, focus ring, fonts, contrast) | Code, Security and UI Reviewers | ∥ B → P1-7 | `docs/reviews/{code,security,ui}-phase-1.md` |
+| P1-9 | QA: schema and seed import cleanly; the smoke page has no notices; `php -l` is clean; a request to a missing API path doesn't leak HTML | QA Tester | ∥ B → P1-7 | `docs/reviews/qa-phase-1.md` |
+
+## File ownership in this phase
+
+| File | Owner |
+| --- | --- |
+| `sql/*`, `config*.php`, `includes/{init,db,functions}.php` | Backend Developer |
+| `assets/css/style.css`, `assets/js/api.js`, `includes/{header,footer}.php` | Frontend Developer |
+| `includes/seo.php`, `robots.txt`, `.htaccess`, `favicon.*` | SEO Specialist |
+
+## Gate 1 (exit criteria)
+- [ ] `schema.sql` and `seed.sql` import into a fresh database with no errors.
+- [ ] The smoke page renders with Bootstrap, the theme layer, Atkinson fonts and the SEO head, and shows no PHP notices or console errors.
+- [ ] The demo login hash in the seed verifies.
+- [ ] No open Critical or High review findings.
+- [ ] Docs synced, and the owner approves.
