@@ -11,7 +11,9 @@
   const TOAST_ERROR_DELAY_MS = 6000;
   const TOAST_VARIANTS = ['primary', 'secondary', 'success', 'danger', 'warning', 'info'];
   const TOAST_ERROR_VARIANTS = ['danger', 'warning'];
+  const TOAST_HIDING_ATTR = 'data-pc-hiding';
   const LOGIN_PATH = '../instructor/login.php';
+  const REQUEST_TIMEOUT_MS = 10000;
 
   function apiBase() {
     return document.body.dataset.apiBase || '';
@@ -56,18 +58,32 @@
       init.body = JSON.stringify(body === null ? {} : body);
     }
 
-    let response;
-    try {
-      response = await fetch(base + path, init);
-    } catch (e) {
-      throw makeError('NETWORK', 'The request could not reach the server.', 0);
+    // A stalled request must not freeze a poll loop: abort it after REQUEST_TIMEOUT_MS
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    if (controller) {
+      init.signal = controller.signal;
     }
+    const timer = controller ? setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS) : null;
+    const timedOut = function () { return controller !== null && controller.signal.aborted; };
 
+    let response;
     let envelope = null;
     try {
-      envelope = await response.json();
-    } catch (e) {
-      envelope = null;
+      try {
+        response = await fetch(base + path, init);
+      } catch (e) {
+        throw makeError('NETWORK', 'The request could not reach the server.', 0);
+      }
+      try {
+        envelope = await response.json();
+      } catch (e) {
+        if (timedOut()) {
+          throw makeError('NETWORK', 'The request could not reach the server.', 0);
+        }
+        envelope = null;
+      }
+    } finally {
+      clearTimeout(timer);
     }
 
     let error;
@@ -85,12 +101,26 @@
     throw error;
   }
 
+  // Disposes and removes a toast. Called only from hidden.bs.toast, after Bootstrap's transition
+  // callbacks have run, so no queued callback can touch a disposed instance.
   function removeToast(toast) {
     const instance = window.bootstrap.Toast.getInstance(toast);
     if (instance) {
       instance.dispose();
     }
     toast.remove();
+  }
+
+  // Evicts a toast by hiding it (the fade finishes, then hidden.bs.toast removes it).
+  // Never dispose() mid-transition: Bootstrap's queued callback would then hit a null element.
+  function evictToast(toast) {
+    toast.setAttribute(TOAST_HIDING_ATTR, '');
+    const instance = window.bootstrap.Toast.getInstance(toast);
+    if (instance && toast.classList.contains('show')) {
+      instance.hide();
+    } else {
+      removeToast(toast);
+    }
   }
 
   /** Shows a Bootstrap toast in the single aria-live container, built with createElement and textContent only. */
@@ -101,9 +131,12 @@
     }
     const tone = TOAST_VARIANTS.indexOf(variant) === -1 ? 'secondary' : variant;
 
-    // At most TOAST_LIMIT toasts: drop the oldest
-    while (container.children.length >= TOAST_LIMIT) {
-      removeToast(container.firstElementChild);
+    // At most TOAST_LIMIT toasts: hide the oldest ones that are not already on their way out
+    const current = Array.prototype.filter.call(container.children, function (el) {
+      return !el.hasAttribute(TOAST_HIDING_ATTR);
+    });
+    while (current.length >= TOAST_LIMIT) {
+      evictToast(current.shift());
     }
 
     const toast = document.createElement('div');
@@ -128,9 +161,13 @@
     toast.appendChild(row);
     container.appendChild(toast);
 
+    // Autohide and the close button also start here, so mark the toast as leaving
+    toast.addEventListener('hide.bs.toast', function () {
+      toast.setAttribute(TOAST_HIDING_ATTR, '');
+    });
     toast.addEventListener('hidden.bs.toast', function () {
       removeToast(toast);
-    });
+    }, { once: true });
 
     const delay = TOAST_ERROR_VARIANTS.indexOf(tone) === -1 ? TOAST_DELAY_MS : TOAST_ERROR_DELAY_MS;
     window.bootstrap.Toast.getOrCreateInstance(toast, { autohide: true, delay: delay }).show();

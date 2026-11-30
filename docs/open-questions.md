@@ -5,6 +5,7 @@ These decisions belong to the **project owner**. Until each one is answered, imp
 | # | Question | Default until answered | Blocks | Affects |
 | --- | --- | --- | --- | --- |
 | Q8 | **Glyphs missing from the font.** Atkinson Hyperlegible Next and Mono have no "✓" (U+2713) or "▲" (U+25B2). The vote "✓ " prefix and the upvote "▲" would render in the device's system font. Accept that, or draw both marks as small inline SVGs? | Accept the system-font fallback. It renders on every target browser. Re-check in the Phase 4 UI review (P4-9). | Phase 4 (P4-4), Phase 5b | [design.md §7.1](design.md), [integrations.md §1](integrations.md#1-vendored-libraries) |
+| Q9 | **API request timeout.** `apiRequest()` had no timeout, so one hung request would stall the 3 s and 5 s polls (CODE-1-9). How long should a request wait? | 10 s, then reject with code `NETWORK` (the poll shows its one toast and carries on) | Phase 4 polling | [api.md §4](api.md#4-front-end-client-contract-assetsjsapijs) |
 
 ## Resolved
 

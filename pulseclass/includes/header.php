@@ -1,6 +1,6 @@
 <?php
 /**
- * Page head, site header, toast container and the opening <main>.
+ * Page head, site header and the opening <main>. The toast container is in footer.php.
  *
  * View variables, set by the page's logic block before this file is included:
  *   $pageTitle   string  bare page name (used as $meta['title'] when that is missing)
@@ -42,5 +42,4 @@ require_once __DIR__ . '/seo.php';
         <span class="pc-wordmark">PulseClass</span>
     </div>
 </header>
-<div id="pc-toasts" class="toast-container position-fixed p-3 pc-toasts" aria-live="polite" aria-atomic="false"></div>
 <main id="main">

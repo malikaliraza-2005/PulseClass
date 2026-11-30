@@ -32,6 +32,14 @@ function json_send(int $http, array $envelope): never
         $body = '{"status":"error","code":"SERVER_ERROR","message":"Something went wrong. Please try again."}';
     }
 
+    // Discard anything buffered (stray echo, whitespace, a BOM) so nothing
+    // can precede the JSON envelope.
+    while (ob_get_level() > 0) {
+        if (!@ob_end_clean()) {
+            break;
+        }
+    }
+
     if (!headers_sent()) {
         http_response_code($http);
         header('Content-Type: application/json; charset=utf-8');

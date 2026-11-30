@@ -20,7 +20,7 @@
 ## Interfaces fixed before building
 - `seo_head(array $meta, string $rootPath): void` is called by `header.php`, which loads `seo.php` itself with `require_once` (so API requests never load it). Keys: `title` (the bare page name; `seo_head` formats "{title} | PulseClass"), `description`, `robots` (default `noindex,nofollow`), `canonical` (a path relative to the app root, output only when `APP_PUBLIC_URL` is set), `og`, `jsonld`. `seo_head` also outputs the favicon links and `theme-color`, using `$rootPath`. `header.php` sets `$meta['title']` from `$pageTitle` when it is missing.
 - View variables set by each page's logic block: `$pageTitle`, `$pageScripts` (an array of JS filenames), `$meta`, `$htmlClass`, and **`$rootPath`**: the relative path from the page to the app root (`''` for `index.php` and `join.php`, `'../'` for `instructor/*.php`). `header.php` and `footer.php` build every asset URL as `$rootPath . 'assets/...'` (NFR-10).
-- `header.php` adds `?v=<filemtime>` to `style.css` and to each app script, so the long cache headers (SEO-9) never serve a stale file. Vendor files are not versioned this way, because they never change.
+- `asset_version()` (in `functions.php`) adds `?v=<filemtime>`: `header.php` uses it for `style.css` and `footer.php` for each app script, so the long cache headers (SEO-9) never serve a stale file. Vendor files are not versioned this way, because they never change.
 - `apiRequest(path, {method, body})` and `showToast(message, variant)`, as in `api.md` §4.
 - `seo_head` `og` keys (settled by the SEO Specialist): `title`, `description`, `type` (default `website`), `image` (an app-relative path, output only when `APP_PUBLIC_URL` is set), `image_alt`, `twitter_card` (default `summary_large_image` with an image, otherwise `summary`). `og:site_name` is always output; `og:url` reuses the canonical URL. The image file is `assets/img/og-image.png` (P3-7).
 - The toast container is `#pc-toasts`. Toasts use `toast border-<variant>` on a white surface, never `text-bg-secondary` (white on graphite fails contrast).
@@ -46,7 +46,7 @@
 | P1-2 | `config.example.php` (committed) and `config.php` (git-ignored); `init.php`, `db.php`, and `functions.php` (`e`, `json_ok`, `json_error`, `read_json_body`, `require_method`) | Backend Developer | ∥ A → P1-1 | `config*.php`, `includes/{init,db,functions}.php` |
 | P1-3 | The theme layer and tokens from `design.md` §4–5, `@font-face`, base typography, `:focus-visible` | Frontend Developer | ∥ A | `assets/css/style.css` |
 | P1-4 | `api.js` (`apiRequest`, `showToast`), following `api.md` §4 | Frontend Developer | ∥ A | `assets/js/api.js` |
-| P1-5 | `seo_head($meta)`: title pattern, description, robots, canonical and OG slots; favicon and `theme-color`; `robots.txt` (SEO-4); `.htaccess` compression and caching (SEO-9) | SEO Specialist | ∥ A | `includes/seo.php`, `robots.txt`, `.htaccess`, `favicon.*` |
+| P1-5 | `seo_head($meta, $rootPath)`: title pattern, description, robots, canonical and OG slots; favicon and `theme-color`; `robots.txt` (SEO-4); `.htaccess` compression and caching (SEO-9) | SEO Specialist | ∥ A | `includes/seo.php`, `robots.txt`, `.htaccess`, `favicon.*` |
 | P1-6 | `header.php` and `footer.php`: landmarks, navbar, the `aria-live` toast region, deferred scripts, font preload, the anonymity footer, and the call to `seo_head()` | Frontend Developer | → P1-3, P1-5 | `includes/header.php`, `includes/footer.php` |
 | P1-7 | A temporary smoke page that uses the header and footer; confirm no notices | Frontend Developer | → P1-2, P1-6 | Temporary, deleted after the gate |
 | P1-8 | Reviews: Code (structure, `init` order), Security (SEC-1, SEC-4, SEC-10 skeleton), UI (tokens, focus ring, fonts, contrast) | Code, Security and UI Reviewers | ∥ B → P1-7 | `docs/reviews/{code,security,ui}-phase-1.md` |
@@ -80,3 +80,16 @@ Small fixes made by the Lead while integrating, outside the owner's file list:
 - [ ] The demo login hash in the seed verifies.
 - [ ] No open Critical or High review findings.
 - [ ] Docs synced, and the owner approves.
+
+## Review round 1 (2026-12-01)
+
+Reports: [code](../reviews/code-phase-1.md), [security](../reviews/security-phase-1.md), [UI](../reviews/ui-phase-1.md), [QA](../reviews/qa-phase-1.md). Totals: 0 Critical, 0 High, 9 Medium (2 duplicates), about 20 Low.
+
+| Finding | Fix | Owner |
+| --- | --- | --- |
+| SEC-1-1 / CODE-1-2 / QA-1-1 (Medium): errors shown on pages; parse-error path leak | Error display off for every request (`init.php` and root `.htaccess`), `zend.exception_ignore_args` on, generic 500 page with a page exception and fatal handler; a parse error now gives an empty 500 | Backend, SEO |
+| CODE-1-1 / UI-1-2 (Medium): toast eviction TypeError | Evict with `hide()`, dispose only on `hidden.bs.toast` | Frontend |
+| UI-1-1, UI-1-3, UI-1-4, UI-1-5 (Medium): grey focused input, Bootstrap-coloured button states, bar track, 44 px targets | Theme layer completed and re-synced into `design.md` §5 | Frontend |
+| UI-1-6 (Medium): "Ended" badge contrast | `design.md` §6.4 now `--pc-ink-muted` with white text | Lead (doc) |
+| Lows fixed now | SEC-1-2 (`X-Powered-By`, `nosniff`), SEC-1-5 (own session name and path), SEC-1-6 (regex), CODE-1-3, CODE-1-7, CODE-1-8, CODE-1-9 (10 s timeout, Q9), UI-1-7 (part), UI-1-8, UI-1-9, SEC-1-8 and CODE-1-6 (docs), UI-1-12 (doc) | All |
+| Lows deferred | See [deferred.md](../reviews/deferred.md) | n/a |

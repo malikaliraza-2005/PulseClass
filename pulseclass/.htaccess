@@ -39,3 +39,14 @@
 <IfModule mod_mime.c>
     AddType font/woff2 .woff2
 </IfModule>
+
+# Hardening (SEC-1-1, SEC-1-2)
+# Stops a parse error in an entry file leaking its path (init.php never runs then).
+<IfModule php_module>
+    php_flag display_errors off
+    php_value zend.exception_ignore_args 1
+</IfModule>
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>

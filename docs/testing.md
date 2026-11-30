@@ -52,3 +52,7 @@ The seed data is loaded, the app is opened via the LAN IP, and DevTools is avail
 ## 5. Recording results
 
 Keep a copy of the TC table with a **Result** (Pass/Fail), **Date** and **Notes** column. A slice is done only when its TCs pass ([implementation-plan.md](implementation-plan.md)).
+
+## Checking for PHP notices and warnings
+
+Error display is off for every request (`init.php` and the root `.htaccess`, security finding SEC-1-1), so a notice never appears in the page HTML. To prove "no PHP notices or warnings", note the size of `C:\xampp\apache\logs\error.log` before the test, exercise the page or endpoint, and check that no new `PHP Notice`, `PHP Warning`, `PHP Deprecated` or `PHP Fatal` line appeared. A CLI render with `error_reporting(E_ALL)` is a useful extra check for deprecations.

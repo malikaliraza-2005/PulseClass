@@ -1,6 +1,6 @@
 /* PulseClass styles. Spec: docs/design.md §4, §5, §11, §13. */
 
-/* ===== Theme layer: Bootstrap 5.3 variables only ===== */
+/* ===== Theme layer: Bootstrap 5.3 variables, plus the documented focus, surface and target-size overrides (design.md §5) ===== */
 :root {
   color-scheme: light;
   --pc-ink:#1B2433; --pc-ink-muted:#4F5B6B; --pc-board:#FFFFFF; --pc-tray:#F2F4F7;
@@ -16,42 +16,62 @@
   --bs-link-color-rgb: 30,79,181;       --bs-link-hover-color-rgb: 27,36,51;
   --bs-primary-rgb: 30,79,181;   --bs-success-rgb: 31,122,77;
   --bs-warning-rgb: 178,106,0;   --bs-danger-rgb: 194,49,43;  --bs-secondary-rgb: 138,148,163;
-  --bs-progress-bg: var(--pc-track);
+  --bs-form-invalid-color: var(--pc-attention); --bs-form-invalid-border-color: var(--pc-attention);
 }
-/* Component buttons hard-code their colours at compile time, so set their component variables */
+/* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
+   Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px; btn-sm 14px x 1.5 + 2 x 10.5px + 2px = 44px;
+   btn-lg keeps Bootstrap's .5rem: 20px x 1.5 + 16px + 2px = 48px. min-height is the fallback. */
+.btn { --bs-btn-font-weight: 600; --bs-btn-padding-y: .5625rem; --bs-btn-focus-box-shadow: none; min-height: 44px; }
+.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .65625rem; }
+.btn-lg, .btn-group-lg > .btn { --bs-btn-padding-y: .5rem; min-height: 48px; }
 .btn-primary { --bs-btn-bg:#1E4FB5; --bs-btn-border-color:#1E4FB5;
                --bs-btn-hover-bg:#183F91; --bs-btn-hover-border-color:#183F91;
-               --bs-btn-active-bg:#14347A; --bs-btn-active-border-color:#14347A; }
-.btn-outline-success { --bs-btn-color:#1F7A4D; --bs-btn-border-color:#1F7A4D;
-               --bs-btn-hover-bg:#1F7A4D; --bs-btn-active-bg:#1F7A4D; --bs-btn-active-border-color:#1F7A4D; }
-.btn-outline-warning { --bs-btn-color:#7A4A00; --bs-btn-border-color:#B26A00;
-               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#7A4A00;
-               --bs-btn-active-color:#fff; --bs-btn-active-bg:#7A4A00; --bs-btn-active-border-color:#7A4A00; }
-.btn-outline-danger  { --bs-btn-color:#C2312B; --bs-btn-border-color:#C2312B;
-               --bs-btn-hover-bg:#C2312B; --bs-btn-active-bg:#C2312B; --bs-btn-active-border-color:#C2312B; }
-.btn-primary { --bs-btn-disabled-bg:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+               --bs-btn-active-bg:#14347A; --bs-btn-active-border-color:#14347A;
+               --bs-btn-disabled-bg:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+.btn-secondary { --bs-btn-bg:#4F5B6B; --bs-btn-border-color:#4F5B6B;          /* ink-muted: white text 6.9:1 */
+               --bs-btn-hover-bg:#475260; --bs-btn-hover-border-color:#475260;
+               --bs-btn-active-bg:#3F4956; --bs-btn-active-border-color:#3F4956;
+               --bs-btn-disabled-bg:#4F5B6B; --bs-btn-disabled-border-color:#4F5B6B; }
+.btn-danger  { --bs-btn-bg:#C2312B; --bs-btn-border-color:#C2312B;
+               --bs-btn-hover-bg:#AF2C27; --bs-btn-hover-border-color:#AF2C27;
+               --bs-btn-active-bg:#9B2722; --bs-btn-active-border-color:#9B2722;
+               --bs-btn-disabled-bg:#C2312B; --bs-btn-disabled-border-color:#C2312B; }
 .btn-outline-primary { --bs-btn-color:#1E4FB5; --bs-btn-border-color:#1E4FB5;
                --bs-btn-hover-bg:#1E4FB5; --bs-btn-hover-border-color:#1E4FB5;
                --bs-btn-active-bg:#1E4FB5; --bs-btn-active-border-color:#1E4FB5;
                --bs-btn-disabled-color:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
-.btn { --bs-btn-font-weight: 600; }                       /* §4.2: buttons at 600 */
+.btn-outline-success { --bs-btn-color:#1F7A4D; --bs-btn-border-color:#1F7A4D;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#1F7A4D; --bs-btn-hover-border-color:#1F7A4D;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#1F7A4D; --bs-btn-active-border-color:#1F7A4D;
+               --bs-btn-disabled-color:#1F7A4D; --bs-btn-disabled-border-color:#1F7A4D; }
+.btn-outline-warning { --bs-btn-color:#7A4A00; --bs-btn-border-color:#B26A00;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#7A4A00; --bs-btn-hover-border-color:#7A4A00;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#7A4A00; --bs-btn-active-border-color:#7A4A00;
+               --bs-btn-disabled-color:#7A4A00; --bs-btn-disabled-border-color:#B26A00; }
+.btn-outline-danger  { --bs-btn-color:#C2312B; --bs-btn-border-color:#C2312B;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#C2312B; --bs-btn-hover-border-color:#C2312B;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#C2312B; --bs-btn-active-border-color:#C2312B;
+               --bs-btn-disabled-color:#C2312B; --bs-btn-disabled-border-color:#C2312B; }
 /* Surfaces are white "board" on the grey tray (§4.1). Bootstrap reads --bs-body-bg for these. */
-.form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); }  /* WCAG 1.4.11: 4.0:1 boundary */
+.form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); min-height: 44px; }  /* WCAG 1.4.11: 4.0:1 boundary; §11 target */
 .form-check-input { --bs-form-check-bg: var(--pc-board); border-color: var(--pc-control); }
 .card       { --bs-card-bg: var(--pc-board); }
 .list-group { --bs-list-group-bg: var(--pc-board); }
 .modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
 .toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
+/* Bars: Bootstrap redeclares these on the component itself, so a :root value never applies (§4.4: 2px) */
+.progress, .progress-stacked { --bs-progress-bg: var(--pc-track); --bs-progress-border-radius: 2px; }
 :focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
 /* One focus indicator. Bootstrap 5.3.9 draws its own focus glow (box-shadow) and sets outline:0
    with selectors more specific than :focus-visible, so without these rules controls show two
    indicators, or only Bootstrap's 25%-opacity glow. */
-/* 1. Glows Bootstrap exposes as variables: switch them off */
-.btn       { --bs-btn-focus-box-shadow: none; }
+/* 1. Glows Bootstrap exposes as variables: switch them off (.btn's is in the .btn rule above) */
 .btn-close { --bs-btn-close-focus-shadow: none; }
 .navbar    { --bs-navbar-toggler-focus-width: 0; }
-/* 2. Glows Bootstrap hard-codes (no variable): remove them, keep the 4.0:1 control border */
-.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--pc-control); box-shadow: none; }
+/* 2. Glows Bootstrap hard-codes (no variable): remove them, keep the 4.0:1 border and the white surface
+      (Bootstrap's :focus rule also resets the background to --bs-body-bg, the tray) */
+.form-control:focus, .form-select:focus { border-color: var(--pc-control); background-color: var(--pc-board); box-shadow: none; }
+.form-check-input:focus { border-color: var(--pc-control); box-shadow: none; }
 .form-control.is-valid:focus, .form-control.is-invalid:focus,
 .form-select.is-valid:focus, .form-select.is-invalid:focus,
 .form-check-input.is-valid:focus, .form-check-input.is-invalid:focus,
@@ -159,22 +179,11 @@ html.pc-live { font-size: clamp(16px, 0.6vw + 10px, 20px); }
 }
 
 
-/* ----- Toasts (design.md §7.10): bottom on mobile, top right from md up ----- */
-.pc-toasts {
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
+/* ----- Toasts (design.md §7.10). The container sits bottom right on every width
+   (bottom-0 end-0 utilities in footer.php), clear of the header status line and End lecture. ----- */
 .pc-toast-close {
   box-sizing: border-box;
   width: 44px;
   height: 44px;
   padding: 0;
-}
-@media (min-width: 768px) {
-  .pc-toasts {
-    top: 0;
-    bottom: auto;
-    left: auto;
-  }
 }

@@ -181,7 +181,7 @@ Nothing animates on page load.
 This project has no Sass build, so Bootstrap is themed **only through its CSS custom properties**. All of it goes in one clearly marked block at the top of `style.css`, called "Theme layer". This layer is the *only* place where Bootstrap's own selectors may be targeted ([architecture.md §5](architecture.md#5-module-boundaries)).
 
 ```css
-/* ===== Theme layer: Bootstrap 5.3 variables only ===== */
+/* ===== Theme layer: Bootstrap 5.3 variables, plus the documented focus, surface and target-size overrides (design.md §5) ===== */
 :root {
   color-scheme: light;
   --pc-ink:#1B2433; --pc-ink-muted:#4F5B6B; --pc-board:#FFFFFF; --pc-tray:#F2F4F7;
@@ -197,42 +197,62 @@ This project has no Sass build, so Bootstrap is themed **only through its CSS cu
   --bs-link-color-rgb: 30,79,181;       --bs-link-hover-color-rgb: 27,36,51;
   --bs-primary-rgb: 30,79,181;   --bs-success-rgb: 31,122,77;
   --bs-warning-rgb: 178,106,0;   --bs-danger-rgb: 194,49,43;  --bs-secondary-rgb: 138,148,163;
-  --bs-progress-bg: var(--pc-track);
+  --bs-form-invalid-color: var(--pc-attention); --bs-form-invalid-border-color: var(--pc-attention);
 }
-/* Component buttons hard-code their colours at compile time, so set their component variables */
+/* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
+   Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px; btn-sm 14px x 1.5 + 2 x 10.5px + 2px = 44px;
+   btn-lg keeps Bootstrap's .5rem: 20px x 1.5 + 16px + 2px = 48px. min-height is the fallback. */
+.btn { --bs-btn-font-weight: 600; --bs-btn-padding-y: .5625rem; --bs-btn-focus-box-shadow: none; min-height: 44px; }
+.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .65625rem; }
+.btn-lg, .btn-group-lg > .btn { --bs-btn-padding-y: .5rem; min-height: 48px; }
 .btn-primary { --bs-btn-bg:#1E4FB5; --bs-btn-border-color:#1E4FB5;
                --bs-btn-hover-bg:#183F91; --bs-btn-hover-border-color:#183F91;
-               --bs-btn-active-bg:#14347A; --bs-btn-active-border-color:#14347A; }
-.btn-outline-success { --bs-btn-color:#1F7A4D; --bs-btn-border-color:#1F7A4D;
-               --bs-btn-hover-bg:#1F7A4D; --bs-btn-active-bg:#1F7A4D; --bs-btn-active-border-color:#1F7A4D; }
-.btn-outline-warning { --bs-btn-color:#7A4A00; --bs-btn-border-color:#B26A00;
-               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#7A4A00;
-               --bs-btn-active-color:#fff; --bs-btn-active-bg:#7A4A00; --bs-btn-active-border-color:#7A4A00; }
-.btn-outline-danger  { --bs-btn-color:#C2312B; --bs-btn-border-color:#C2312B;
-               --bs-btn-hover-bg:#C2312B; --bs-btn-active-bg:#C2312B; --bs-btn-active-border-color:#C2312B; }
-.btn-primary { --bs-btn-disabled-bg:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+               --bs-btn-active-bg:#14347A; --bs-btn-active-border-color:#14347A;
+               --bs-btn-disabled-bg:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+.btn-secondary { --bs-btn-bg:#4F5B6B; --bs-btn-border-color:#4F5B6B;          /* ink-muted: white text 6.9:1 */
+               --bs-btn-hover-bg:#475260; --bs-btn-hover-border-color:#475260;
+               --bs-btn-active-bg:#3F4956; --bs-btn-active-border-color:#3F4956;
+               --bs-btn-disabled-bg:#4F5B6B; --bs-btn-disabled-border-color:#4F5B6B; }
+.btn-danger  { --bs-btn-bg:#C2312B; --bs-btn-border-color:#C2312B;
+               --bs-btn-hover-bg:#AF2C27; --bs-btn-hover-border-color:#AF2C27;
+               --bs-btn-active-bg:#9B2722; --bs-btn-active-border-color:#9B2722;
+               --bs-btn-disabled-bg:#C2312B; --bs-btn-disabled-border-color:#C2312B; }
 .btn-outline-primary { --bs-btn-color:#1E4FB5; --bs-btn-border-color:#1E4FB5;
                --bs-btn-hover-bg:#1E4FB5; --bs-btn-hover-border-color:#1E4FB5;
                --bs-btn-active-bg:#1E4FB5; --bs-btn-active-border-color:#1E4FB5;
                --bs-btn-disabled-color:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
-.btn { --bs-btn-font-weight: 600; }                       /* §4.2: buttons at 600 */
+.btn-outline-success { --bs-btn-color:#1F7A4D; --bs-btn-border-color:#1F7A4D;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#1F7A4D; --bs-btn-hover-border-color:#1F7A4D;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#1F7A4D; --bs-btn-active-border-color:#1F7A4D;
+               --bs-btn-disabled-color:#1F7A4D; --bs-btn-disabled-border-color:#1F7A4D; }
+.btn-outline-warning { --bs-btn-color:#7A4A00; --bs-btn-border-color:#B26A00;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#7A4A00; --bs-btn-hover-border-color:#7A4A00;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#7A4A00; --bs-btn-active-border-color:#7A4A00;
+               --bs-btn-disabled-color:#7A4A00; --bs-btn-disabled-border-color:#B26A00; }
+.btn-outline-danger  { --bs-btn-color:#C2312B; --bs-btn-border-color:#C2312B;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#C2312B; --bs-btn-hover-border-color:#C2312B;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#C2312B; --bs-btn-active-border-color:#C2312B;
+               --bs-btn-disabled-color:#C2312B; --bs-btn-disabled-border-color:#C2312B; }
 /* Surfaces are white "board" on the grey tray (§4.1). Bootstrap reads --bs-body-bg for these. */
-.form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); }  /* WCAG 1.4.11: 4.0:1 boundary */
+.form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); min-height: 44px; }  /* WCAG 1.4.11: 4.0:1 boundary; §11 target */
 .form-check-input { --bs-form-check-bg: var(--pc-board); border-color: var(--pc-control); }
 .card       { --bs-card-bg: var(--pc-board); }
 .list-group { --bs-list-group-bg: var(--pc-board); }
 .modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
 .toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
+/* Bars: Bootstrap redeclares these on the component itself, so a :root value never applies (§4.4: 2px) */
+.progress, .progress-stacked { --bs-progress-bg: var(--pc-track); --bs-progress-border-radius: 2px; }
 :focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
 /* One focus indicator. Bootstrap 5.3.9 draws its own focus glow (box-shadow) and sets outline:0
    with selectors more specific than :focus-visible, so without these rules controls show two
    indicators, or only Bootstrap's 25%-opacity glow. */
-/* 1. Glows Bootstrap exposes as variables: switch them off */
-.btn       { --bs-btn-focus-box-shadow: none; }
+/* 1. Glows Bootstrap exposes as variables: switch them off (.btn's is in the .btn rule above) */
 .btn-close { --bs-btn-close-focus-shadow: none; }
 .navbar    { --bs-navbar-toggler-focus-width: 0; }
-/* 2. Glows Bootstrap hard-codes (no variable): remove them, keep the 4.0:1 control border */
-.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--pc-control); box-shadow: none; }
+/* 2. Glows Bootstrap hard-codes (no variable): remove them, keep the 4.0:1 border and the white surface
+      (Bootstrap's :focus rule also resets the background to --bs-body-bg, the tray) */
+.form-control:focus, .form-select:focus { border-color: var(--pc-control); background-color: var(--pc-board); box-shadow: none; }
+.form-check-input:focus { border-color: var(--pc-control); box-shadow: none; }
 .form-control.is-valid:focus, .form-control.is-invalid:focus,
 .form-select.is-valid:focus, .form-select.is-invalid:focus,
 .form-check-input.is-valid:focus, .form-check-input.is-invalid:focus,
@@ -254,7 +274,9 @@ Everything after the theme layer uses only `pc-` classes, plus base element typo
 This block is copied from `pulseclass/assets/css/style.css`. Phase 1 added three groups to the approved original, all to make Bootstrap match this document rather than to change it:
 - **One focus indicator.** Bootstrap 5.3.9 draws its own 25 % focus glow and sets `outline: 0` with selectors more specific than `:focus-visible`. The added rules switch the glow off (through variables where Bootstrap has them) and put the 3 px marker-blue outline back.
 - **White surfaces.** Bootstrap fills inputs, cards, list groups, modals and checkboxes from `--bs-body-bg`, which is the grey tray here. They are reset to `--pc-board` (§4.1).
-- **Missing component values:** `.btn-outline-primary` and the disabled `.btn-primary` in marker blue, buttons at weight 600 (§4.2), and the modal and toast at an 8 px radius (§4.4), with toast text at 1rem.
+- **Missing component values:** every button variant used (primary, secondary, danger and the four outlines) gets its hover, active and disabled colours from the tokens, so nothing falls back to Bootstrap's palette (including `#ffc107`). `.btn-secondary` is `--pc-ink-muted`, not graphite, because white on graphite is 3.1 : 1. Buttons are weight 600 (§4.2); the modal and toast have an 8 px radius (§4.4), with toast text at 1rem; invalid-field colour is `--pc-attention`.
+- **Bars.** Bootstrap redeclares `--bs-progress-bg` on `.progress` itself, so the track colour and the 2 px radius are set on `.progress, .progress-stacked`, not on `:root`.
+- **Targets (§11).** Every button and input is at least 44 px tall (`btn-lg` 48 px), on every screen: Bootstrap's padding variables give the height and `min-height` is the fallback. `btn-sm` is 44 px too.
 
 Notes:
 - `.bg-success`, `.bg-warning`, `.bg-danger` and `.bg-secondary` read the `--bs-*-rgb` variables, so the bars pick up the marker colours with no extra CSS.
@@ -384,7 +406,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 │ └─────────────────────────────────┴────────┴────────┴─────────┴───────────────────┘
 ```
 
-- Status uses a badge: "Active" is `--pc-good` with white text, and "Ended" is graphite with white text. Both have word labels.
+- Status uses a badge: "Active" is `--pc-good` with white text, and "Ended" is `--pc-ink-muted` with white text (6.9 : 1; graphite with white text is only 3.1 : 1 and fails). Both have word labels.
 - Below `md`, the table becomes `table-responsive`. The Title and Actions columns stay, and Created is hidden with `d-none d-md-table-cell`.
 - **Empty state:** a panel reading "You haven't run a lecture yet. Create one, put the code on the projector, and students can join from their phones." plus a **[New lecture]** button.
 
@@ -445,7 +467,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 | 7.7 | **Question item** (instructor) | `list-group-item` | The upvote count is shown first, large: it is the ranking key. Then the text. Then **Mark answered** (`btn-sm btn-outline-primary`) and **Hide** (`btn-sm btn-link text-danger`), each at least 44 px tall on touch. While a request is pending, the item gets reduced opacity and its buttons are disabled. |
 | 7.8 | **Band label** | `pc-band` | A 10×10 square chip in the band colour plus the band word in ink. It appears in the live row, the summary and the print view. |
 | 7.9 | **Status line** | `pc-status` with `role="status"` | "Updated 10:42:05", or "Reconnecting…" in red. Its `aria-live` is polite so it isn't noisy: it announces only connection changes, not every tick (the timestamp is updated in an `aria-hidden` span). |
-| 7.10 | **Toasts** | Bootstrap toast in one `aria-live="polite"` container, at the bottom on mobile and the top right on desktop | Auto-hide after 4 s for success and 6 s for errors. Show at most 3, and drop the oldest. |
+| 7.10 | **Toasts** | Bootstrap toast in one `aria-live="polite"` container, bottom-right on every width, so toasts never cover the header status line or End lecture. The container sits after the footer, so keyboard users reach it by tabbing forward | Auto-hide after 4 s for success and 6 s for errors. Show at most 3: the oldest is hidden (never disposed mid-animation) and removed once hidden. |
 | 7.11 | **End-lecture modal** | Bootstrap modal | Title "End this lecture?" Body: "Students won't be able to vote or ask questions after this. You can still view the summary." Buttons: **Keep running** (secondary, focused by default) and **End lecture** (`btn-danger`). |
 
 ---
@@ -513,7 +535,7 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Area | Target |
 | --- | --- |
 | Text contrast | 4.5 : 1 minimum (all text tokens pass; amber text uses `--pc-watch-ink`) |
-| Non-text contrast | 3 : 1 for bars against the track (red 4.5, green 4.3, amber 3.4), input borders (`--pc-control`, 4.0), and the focus ring (7.4). These were verified with the WCAG luminance formula on 2026-12-01. `--pc-none` (2.5 against the track) is safe only because a no-vote bar is always full width and labelled. |
+| Non-text contrast | 3 : 1 for bars against the track (red 4.5, green 4.3, amber 3.4), input borders (`--pc-control`, 4.0), and the focus ring (7.4 on white `--pc-board`, 6.7 on the grey `--pc-tray`). These were verified with the WCAG luminance formula on 2026-12-01. `--pc-none` (2.5 against the track) is safe only because a no-vote bar is always full width and labelled. |
 | Not colour alone | Every band has a numeral and a word. Vote state has fill, "✓" and `aria-pressed`. |
 | Target size | Vote buttons at least 48 px tall; every other touch control at least 44×44 px (2.5.8 asks for 24 px, and this project exceeds it on purpose) |
 | Focus | `:focus-visible` gets a 3 px marker-blue outline with a 2 px offset, never removed. Focus is not obscured by the sticky bars: use `scroll-padding-top` equal to the sticky height. |

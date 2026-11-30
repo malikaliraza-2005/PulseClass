@@ -102,7 +102,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 | Layer | Files | May do | Must not do |
 | --- | --- | --- | --- |
 | **Config** | `config.php` | Define constants | Contain logic, or be referenced anywhere except `init.php` |
-| **Bootstrap layer** | `includes/init.php` | Load config and includes; set the timezone, session cookie params and error mode; start the session | Output anything |
+| **Bootstrap layer** | `includes/init.php` | Load config and includes; set the timezone, session name, save path and cookie params, and the error mode; install the error handlers; start the session | Output anything, except the plain-text 500 when `config.php` is missing and the handlers' error responses |
 | **Data access** | `includes/db.php` | Create the single PDO via `db()` | Hold business rules |
 | **Auth and guards** | `includes/auth.php` | Login, owner, CSRF, voter-token and active-lecture guards. Guards **terminate** the request (redirect for pages, `json_error` for API) | Render HTML beyond a minimal 403 page |
 | **Domain helpers** | `includes/functions.php` | Pure helpers: escaping, JSON I/O, code generation, scoring and bands | Touch `$_SESSION`, or echo outside the JSON helpers |
@@ -110,7 +110,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 | **API** | `api/*.php` | Return the JSON envelope only; define `IS_API` before including `init.php` | Return HTML, redirect, or print warnings |
 | **Front-end core** | `assets/js/api.js` | `apiRequest()` and `showToast()`, the only globals | Contain page-specific logic |
 | **Front-end pages** | `assets/js/<page>.js` | One IIFE per file; read config from `data-*` attributes; render with `createElement`/`textContent` | Use `innerHTML` with user data, or hard-code paths, IDs or thresholds |
-| **Styles** | `assets/css/style.css` | A **theme layer** at the top that sets only Bootstrap's CSS variables (`--bs-*` on `:root` and component variables such as `.btn-primary { --bs-btn-bg: … }`), per [design.md §5](design.md#5-bootstrap-theming-layer); after it, custom CSS with the `pc-` prefix only | Override Bootstrap properties directly outside the theme layer (no ad hoc `margin`, `padding` or `display` rules on bare `.btn`, `.card` and so on) |
+| **Styles** | `assets/css/style.css` | A **theme layer** at the top that sets Bootstrap's CSS variables (`--bs-*` on `:root` and component variables such as `.btn-primary { --bs-btn-bg: … }`) and, only where Bootstrap 5.3.9 hard-codes a value with no variable, the property itself on that Bootstrap selector (focus glows, input background, control heights), per [design.md §5](design.md#5-bootstrap-theming-layer); after it, custom CSS with the `pc-` prefix only | Override Bootstrap properties directly outside the theme layer (no ad hoc `margin`, `padding` or `display` rules on bare `.btn`, `.card` and so on) |
 
 **Business rules live in PHP only.** Scores, bands, thresholds, ownership and validation are all decided on the server. JS only renders what the API returns, and its validation is just a convenience.
 
@@ -153,11 +153,11 @@ The only `$_SESSION` keys allowed are `instructor_id`, `csrf` and `voter_tokens`
 
 ### 7.2 Error handling
 - **API:** every error leaves through `json_error()` with a code from the fixed list in [api.md](api.md). Uncaught exceptions go to the JSON exception handler, which logs them and returns 500 `SERVER_ERROR`. The client never sees SQL, stack traces or file paths.
-- **Pages:** validation errors re-render the form with Bootstrap validation classes. Auth failures redirect to login or show a 403 page. Unexpected errors are logged and the user sees a generic alert.
+- **Pages:** validation errors re-render the form with Bootstrap validation classes. Auth failures redirect to login or show a 403 page. Unexpected errors (uncaught exceptions and fatal errors) are logged and the user gets a self-contained HTTP 500 page, "Something went wrong", with no details. Warnings and notices are logged and never shown. Error display is off for every request, in `init.php` and in the root `.htaccess` (which also covers parse errors), and `zend.exception_ignore_args` is on, so no path, trace or argument reaches the browser.
 - **JS:** `apiRequest()` turns every response into either data or a thrown error carrying the `code`. Page scripts branch on `code` and never on `message`. A 401 redirects to login.
 
 ### 7.3 Logging
-- PHP `error_log()` only, which goes to the XAMPP Apache/PHP error log. No custom log files.
+- PHP `error_log()` only. On this XAMPP install it lands in `C:\xampp\apache\logs\error.log` (the `php.ini` log directory does not exist, so PHP falls back to Apache's log). No custom log files.
 - Log exceptions and unexpected states. **Never log voter tokens, passwords, CSRF tokens or question text.** The API exception handler replaces any 64-hex value in a message with `[redacted]` (a PDO duplicate-key message can contain a voter token) and caps the message at 500 characters.
 - There is no request or analytics logging (keeps to the anonymity promise; Apache's access log is outside scope, A5).
 
@@ -179,7 +179,7 @@ All controls below are **[M]**. Each is cheap and can be demonstrated at the viv
 | SEC-1 | **PDO only.** `includes/db.php` creates one PDO per request with `ERRMODE_EXCEPTION`, `EMULATE_PREPARES=false`, `DEFAULT_FETCH_MODE=FETCH_ASSOC` and charset `utf8mb4`. All queries with any variable input use prepared statements. String interpolation into SQL is forbidden. |
 | SEC-2 | **Ownership on every instructor resource.** `require_owner($pdo, $lectureId)` is called by `live.php`, `end.php`, `summary.php` and `get_live_stats.php`. `moderate_question.php` does the same check through the question's lecture. The response is 401 if not logged in and 403 if not the owner (TC-13). |
 | SEC-3 | **CSRF.** The `$_SESSION['csrf']` token is created at login. Forms carry it as `<input type="hidden" name="csrf">`. `fetch` POSTs send it as an `X-CSRF-Token` header, read from `<meta name="csrf-token">`. It is checked with `hash_equals`. Every state change uses POST. |
-| SEC-4 | **Session hardening.** Before `session_start()`, call `session_set_cookie_params(['lifetime'=>0, 'path'=>APP_BASE_PATH.'/', 'httponly'=>true, 'samesite'=>'Lax'])`. Call `session_regenerate_id(true)` on login. Set `session.gc_maxlifetime` to 14400 (4 h), so a long lecture does not lose its voter tokens. Polling also keeps the session active. The `secure` flag is not set, because the demo runs on plain HTTP. |
+| SEC-4 | **Session hardening.** Before `session_start()`: set `session.use_strict_mode=1`; use the session name `PULSECLASS` and a dedicated save path, `sys_get_temp_dir()/pulseclass_sessions` (other XAMPP apps' 24-minute garbage collection must not delete PulseClass sessions; if the directory cannot be created, log it and fall back to the default); then call `session_set_cookie_params(['lifetime'=>0, 'path'=>APP_BASE_PATH.'/', 'httponly'=>true, 'samesite'=>'Lax'])`. Call `session_regenerate_id(true)` on login. Set `session.gc_maxlifetime` to 14400 (4 h), so a long lecture does not lose its voter tokens. Polling also keeps the session active. The `secure` flag is not set, because the demo runs on plain HTTP. |
 | SEC-5 | **Passwords.** Use `password_hash(PASSWORD_DEFAULT)` and `password_verify`. Passwords must be 8 or more characters. Login failures show one generic message. |
 | SEC-6 | **XSS.** Store user text raw (trimmed). PHP views escape output with `htmlspecialchars(…, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` through an `e()` helper. **JavaScript renders all user data with `textContent` or `createElement`. Using `innerHTML` with user data is forbidden.** All API responses use a JSON content type. Test: `<img src=x onerror=alert(1)>` displays literally on both the student and instructor pages (TC-10). |
 | SEC-7 | **Server-issued voter tokens.** Tokens come from `bin2hex(random_bytes(32))`, one per lecture, stored only in `$_SESSION['voter_tokens']` and in DB rows. They are never accepted from the client, never returned and never displayed. |
@@ -195,7 +195,7 @@ All controls below are **[M]**. Each is cheap and can be demonstrated at the viv
 
 The statement is honest about its limits:
 1. **One lecture's activity is linked.** Within one lecture, the same random code is attached to a student's votes, questions and upvotes. Someone with direct database access could see that "the same anonymous person" asked a question and voted Lost, but not who that person is. Codes are different in every lecture, so activity cannot be linked across lectures.
-2. **Apache logs are outside the app.** Apache's access log, which the application does not control, records IP addresses and request times. A person with server access could try to correlate those times with database rows. PulseClass does not do this.
+2. **Apache logs are outside the app.** Apache's access log, which the application does not control, records IP addresses and request times. Apache's error log, where PHP writes the app's `error_log` lines, also prefixes each line with the client IP. A person with server access could try to correlate those times with database rows. PulseClass does not do this.
 3. **One person can vote more than once.** One person using several devices or browsers counts as several voters (Risk R1).
 
 ## 9. Testing strategy

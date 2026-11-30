@@ -46,8 +46,8 @@ function seo_head(array $meta, string $rootPath): void
     echo '<meta name="robots" content="', e($robots), "\">\n";
 
     // Canonical (SEO-6): only on a public deployment
-    $canonical = trim((string) ($meta['canonical'] ?? ''));
-    if ($public !== '' && $canonical !== '') {
+    $canonical = isset($meta['canonical']) ? trim((string) $meta['canonical']) : null;
+    if ($public !== '' && $canonical !== null) {
         echo '<link rel="canonical" href="', e($public . '/' . ltrim($canonical, '/')), "\">\n";
     }
 
@@ -78,7 +78,7 @@ function seo_head(array $meta, string $rootPath): void
             }
             $hasImage = true;
         }
-        if ($public !== '' && $canonical !== '') {
+        if ($public !== '' && $canonical !== null) {
             echo '<meta property="og:url" content="', e($public . '/' . ltrim($canonical, '/')), "\">\n";
         }
 
@@ -93,7 +93,7 @@ function seo_head(array $meta, string $rootPath): void
     if (isset($meta['jsonld']) && is_array($meta['jsonld'])) {
         $json = json_encode(
             $meta['jsonld'],
-            JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
         );
         if ($json !== false) {
             echo '<script type="application/ld+json">', $json, "</script>\n";
