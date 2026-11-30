@@ -6,16 +6,33 @@ PulseClass has **no external services**: no third-party APIs, no CDNs at runtime
 
 | Library | Version | Licence | Location | Used by | Purpose |
 | --- | --- | --- | --- | --- | --- |
-| Bootstrap | 5.3.x (pin the exact version when downloading) | MIT | `pulseclass/assets/vendor/bootstrap/css/bootstrap.min.css`, `.../js/bootstrap.bundle.min.js` | Every page | Grid, components, toast, modal, collapse, validation styles |
-| qrcodejs | Latest release of davidshimjs/qrcodejs | MIT | `pulseclass/assets/vendor/qrcode.min.js` | `live.js` | Render the join-URL QR code in the browser (FR-1.6 AC3, [S]) |
-| Atkinson Hyperlegible Next | Latin subset `woff2`, weights 400, 600, 700 | SIL OFL 1.1 | `pulseclass/assets/vendor/fonts/` (+ `OFL.txt`) | `style.css` `@font-face` | UI typeface ([ADR-0009](decisions/0009-atkinson-hyperlegible-typeface.md)). Has `tnum`? *Record here during S0.* |
-| Atkinson Hyperlegible Mono | Latin subset `woff2`, weight 600 | SIL OFL 1.1 | `pulseclass/assets/vendor/fonts/` | `style.css` `@font-face` | PIN display and input only |
+| Bootstrap | **5.3.9** (released 2026-11-11), from the official `bootstrap-5.3.9-dist.zip` | MIT (`bootstrap/LICENSE`) | `pulseclass/assets/vendor/bootstrap/css/bootstrap.min.css` (+ `.map`), `.../js/bootstrap.bundle.min.js` (+ `.map`) | Every page | Grid, components, toast, modal, collapse, validation styles |
+| qrcodejs | davidshimjs/qrcodejs **commit `04f46c6`** (2015-11-25, the last commit; the project has no tagged releases) | MIT (`qrcode.LICENSE`) | `pulseclass/assets/vendor/qrcode.min.js` | `live.js` | Render the join-URL QR code in the browser (FR-1.6 AC3, [S]) |
+| Atkinson Hyperlegible Next | **Version 2.001**, Google Fonts `v7`. Latin subset, **one variable `woff2`** (`wght` axis 200–800) that covers 400, 600 and 700 | SIL OFL 1.1 (`fonts/OFL-next.txt`) | `pulseclass/assets/vendor/fonts/atkinson-hyperlegible-next-latin-var.woff2` | `style.css` `@font-face` with `font-weight: 400 700` | UI typeface ([ADR-0009](decisions/0009-atkinson-hyperlegible-typeface.md)). **Has `tnum`: yes** (see below). |
+| Atkinson Hyperlegible Mono | **Version 2.001**, Google Fonts `v8`. Latin subset, static weight 600 | SIL OFL 1.1 (`fonts/OFL-mono.txt`) | `pulseclass/assets/vendor/fonts/atkinson-hyperlegible-mono-latin-600.woff2` | `style.css` `@font-face` | PIN display and input only |
+
+Downloaded 2026-12-01 (P0-5). SHA-256 of the files the app loads:
+
+| File | SHA-256 |
+| --- | --- |
+| `bootstrap/css/bootstrap.min.css` | `9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d` |
+| `bootstrap/js/bootstrap.bundle.min.js` | `4ad2ad30a7df1fa0a615c4cfeb1aeffbe92019a8dff0262c99464acbd56dca5c` |
+| `qrcode.min.js` | `c541ef06327885a8415bca8df6071e14189b4855336def4f36db54bde8484f36` |
+| `fonts/atkinson-hyperlegible-next-latin-var.woff2` | `18b2a1a39a2fa298b0ba5390aca68462669826c90925656f1c1f6796e0e1bbaf` |
+| `fonts/atkinson-hyperlegible-mono-latin-600.woff2` | `a52c1396b3cc1b7c7e52dcb39ed9ed2aeb1b7b0ff3572bca076e441aa7d906f6` |
+
+The Bootstrap `.map` files are kept so the browser's developer tools don't log source-map warnings. The app never requests them.
+
+**Font check (P0-6),** done with fontTools on the vendored files:
+- **Next:** its GSUB features are `ccmp`, `frac`, `locl`, `pnum` and `tnum`. The default digits are **proportional** (widths 407–648 units). With `tnum` on, all ten digits are 632 units. So `font-variant-numeric: tabular-nums` works, and it must be set explicitly.
+- **Mono:** its digits are fixed-width by default (632 units).
+- **Missing glyphs:** neither font has "✓" (U+2713) or "▲" (U+25B2). Both fall back to the system font ([open-questions.md](open-questions.md) Q8). Both have "…" and "—".
 
 Rules:
 - Download each file **once**, commit it, and never load it from a CDN ([ADR-0007](decisions/0007-vendored-assets-offline.md)).
 - No other third-party code: no jQuery, Popper (it ships inside the bundle), icon fonts, or Composer or npm packages. The only other third-party *assets* allowed are the two font families above.
-- Record the exact versions here after downloading.
-- Whether qrcodejs is allowed is still open ([open-questions.md](open-questions.md) Q2). If it is rejected, drop FR-1.6 AC3 and show only the PIN and URL.
+- Record the exact version and SHA-256 here whenever a file is replaced.
+- qrcodejs is allowed ([open-questions.md](open-questions.md) Q2, resolved).
 
 ## 2. Runtime environment: XAMPP
 
@@ -30,7 +47,7 @@ Rules:
 ## 3. Setup and LAN demo procedure
 
 1. **Install XAMPP with PHP 8.x.** Check with `C:\xampp\php\php.exe -v`. An older XAMPP bundle with PHP 7.4 does **not** meet the stack constraint. Start Apache and MySQL from the XAMPP Control Panel.
-2. **Deploy the project.** Copy `pulseclass/` to `C:\xampp\htdocs\pulseclass\`, or create a directory junction: `mklink /J C:\xampp\htdocs\pulseclass "<repo>\pulseclass"`. Put the Bootstrap 5.3.x dist files and `qrcode.min.js` into `assets/vendor/`. This is a one-time download, and after it no internet is needed.
+2. **Deploy the project.** Copy `pulseclass/` to `C:\xampp\htdocs\pulseclass\`, or create a directory junction: `mklink /J C:\xampp\htdocs\pulseclass "<repo>\pulseclass"`. The vendor files are already committed in `assets/vendor/` (§1), so no internet is needed.
 3. **Create the database.** Open phpMyAdmin (`http://localhost/phpmyadmin`), then Import `sql/schema.sql`, then `sql/seed.sql`.
 4. **Configure.** Edit `config.php`: set the DB credentials (XAMPP default: `root` with an empty password), `APP_BASE_PATH = '/pulseclass'`, the timezone and the DB offset. The app sets the offset on each connection with `SET time_zone = '+05:00'`, because XAMPP's MariaDB has no named-timezone tables.
 5. **Find the LAN IP.** Run `ipconfig` and note the IPv4 address of the Wi-Fi adapter, for example `192.168.1.20`.

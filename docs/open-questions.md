@@ -4,15 +4,16 @@ These decisions belong to the **project owner**. Until each one is answered, imp
 
 | # | Question | Default until answered | Blocks | Affects |
 | --- | --- | --- | --- | --- |
-| Q2 | **QR library.** Does the course allow one vendored, MIT-licensed plain-JS file (`qrcode.min.js`)? | Allowed; QR is [S] | S2 | FR-1.6 AC3, [ADR-0007](decisions/0007-vendored-assets-offline.md) |
-| Q3 | **Timezone.** Is Asia/Karachi (UTC+05:00) correct? | Asia/Karachi | S0 (`config.php`) | A7, [architecture.md §7.4](architecture.md#74-configuration) |
-| Q4 | **Instructor registration.** Keep it open to anyone on the LAN, or require a registration code from `config.php`? | Open (A4) | S1 | FR-1.1 |
-| Q5 | **Self-upvotes.** Should students be blocked from upvoting their own questions? | Allowed; blocking is [C] | S6 | FR-4.4 |
-| Q6 | **Team size and deadline.** These decide where to stop among the [M], [S] and [C] items. | All [M] and [S] items; [C] only if time allows | Planning | [implementation-plan.md](implementation-plan.md) |
-| Q7 | **Public deployment path.** Crawlers only read `robots.txt` at the host root, so SEO-4 does nothing while the app lives under `/pulseclass/`. On a public deployment, serve the app at the domain root, or keep the subpath and place `robots.txt` at the host root by hand? | Domain root (`APP_BASE_PATH = ''`) for public deployment; the LAN keeps `/pulseclass` | Public deployment only (Phase 7) | SEO-4, [reviews/seo-phase-0.md](reviews/seo-phase-0.md) SEO-0-1 |
+| Q8 | **Glyphs missing from the font.** Atkinson Hyperlegible Next and Mono have no "✓" (U+2713) or "▲" (U+25B2). The vote "✓ " prefix and the upvote "▲" would render in the device's system font. Accept that, or draw both marks as small inline SVGs? | Accept the system-font fallback. It renders on every target browser. Re-check in the Phase 4 UI review (P4-9). | Phase 4 (P4-4), Phase 5b | [design.md §7.1](design.md), [integrations.md §1](integrations.md#1-vendored-libraries) |
 
 ## Resolved
 
 | # | Decision | Date | Notes |
 | --- | --- | --- | --- |
 | Q1 | **Upgraded to XAMPP 8.2.12** (PHP 8.2.12, MariaDB 10.4.32) at `C:\xampp`. The old 7.4.2 install is kept at `C:\xampp-old` as a backup. | 2026-12-01 | Checked over HTTP: `pdo_mysql` and `mbstring` are loaded, and PDO connects as `root`. Closes P0-1. |
+| Q2 | **QR library allowed.** One vendored, MIT-licensed plain-JS file (`qrcode.min.js`); the QR code stays [S]. | 2026-12-01 | Default accepted by the owner. Vendored in P0-5. |
+| Q3 | **Timezone: Asia/Karachi** (UTC+05:00). `APP_TIMEZONE = 'Asia/Karachi'`, `DB_TIME_ZONE = '+05:00'`. | 2026-12-01 | Default accepted by the owner. |
+| Q4 | **Instructor registration is open** to anyone on the LAN (A4). No registration code. | 2026-12-01 | Default accepted by the owner. Revisit only for public deployment (P8-4). |
+| Q5 | **Self-upvotes are allowed.** Blocking them stays [C] and is not built. | 2026-12-01 | Default accepted by the owner. |
+| Q6 | **Scope: all [M] and [S] items; [C] only if time allows.** | 2026-12-01 | Default accepted by the owner. Team size and deadline were not given; if either is tight, the owner says so and [S] items are cut first. |
+| Q7 | **Public deployment serves the app at the domain root** (`APP_BASE_PATH = ''`), so `robots.txt` is the host root file. The LAN keeps `/pulseclass`. | 2026-12-01 | Default accepted by the owner. Resolves SEO-0-1. |

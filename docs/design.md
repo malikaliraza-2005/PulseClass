@@ -139,7 +139,7 @@ The font files are vendored as `woff2` (Latin subset) in `assets/vendor/fonts/` 
 Rules:
 - Line height: 1.5 for body, 1.2 for headings and numerals, and 1.0 for the PIN.
 - Measure: question text and paragraphs are at most `65ch` wide.
-- Numerals: score columns use `font-variant-numeric: tabular-nums`. *Check this during S4:* if Atkinson Next has no `tnum` feature, set the score column in Atkinson Hyperlegible Mono at the same size.
+- Numerals: score columns, counts and timestamps use `font-variant-numeric: tabular-nums` in Atkinson Hyperlegible Next. The `tnum` feature was confirmed in P0-6 ([integrations.md §1](integrations.md#1-vendored-libraries)). Next's default digits are proportional, so the property must be set wherever numbers update in place. Mono is not used for numerals.
 - Text is sentence case everywhere: no all-caps labels, and no tracked-out eyebrow labels above headings.
 - The live page scales up on large screens: `html.pc-live { font-size: clamp(16px, 0.6vw + 10px, 20px); }`. This makes everything on the projector proportionally bigger without a separate layout.
 
@@ -504,7 +504,7 @@ There must be no horizontal page scroll at 360 px (NFR-5). Long topic names wrap
 - Shadows on in-page surfaces (rows, cards, tables).
 - A grid of topic cards on the live page.
 - ALL-CAPS or tracked-out eyebrow labels; middle-dot meta strings (`A · B · C`); a "→" appended to buttons.
-- Monospace for anything except the PIN (and, only if `tnum` is missing, the score numerals).
+- Monospace for anything except the PIN.
 - Icon fonts or icon sets. Emoji in the UI (the "✓" and "▲" glyphs are typographic marks with accessible names).
 - A dark theme, and Bootstrap's default `#ffc107` yellow.
 - Fade-in or slide-up entrance animations; hover-lift effects on cards.

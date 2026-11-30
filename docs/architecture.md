@@ -81,7 +81,7 @@ pulseclass/
 │   └── vendor/
 │       ├── bootstrap/css/bootstrap.min.css
 │       ├── bootstrap/js/bootstrap.bundle.min.js
-│       ├── fonts/             # Atkinson Hyperlegible Next + Mono woff2, OFL.txt (ADR-0009)
+│       ├── fonts/             # Atkinson Next (variable) + Mono woff2, OFL-next.txt, OFL-mono.txt (ADR-0009)
 │       └── qrcode.min.js
 └── sql/
     ├── schema.sql
