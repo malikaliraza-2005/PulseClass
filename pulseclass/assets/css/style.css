@@ -1,0 +1,180 @@
+/* PulseClass styles. Spec: docs/design.md §4, §5, §11, §13. */
+
+/* ===== Theme layer: Bootstrap 5.3 variables only ===== */
+:root {
+  color-scheme: light;
+  --pc-ink:#1B2433; --pc-ink-muted:#4F5B6B; --pc-board:#FFFFFF; --pc-tray:#F2F4F7;
+  --pc-rule:#D5DBE3; --pc-control:#768091; --pc-track:#E4E8EE; --pc-marker-blue:#1E4FB5;
+  --pc-good:#1F7A4D; --pc-watch:#B26A00; --pc-watch-ink:#7A4A00;
+  --pc-attention:#C2312B; --pc-none:#8A94A3;
+
+  --bs-body-font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
+                         Roboto, "Noto Sans", "Noto Nastaliq Urdu", "Noto Sans Arabic", sans-serif;
+  --bs-body-color: var(--pc-ink);       --bs-body-bg: var(--pc-tray);
+  --bs-secondary-color: var(--pc-ink-muted);
+  --bs-border-color: var(--pc-rule);    --bs-border-radius: 6px;
+  --bs-link-color-rgb: 30,79,181;       --bs-link-hover-color-rgb: 27,36,51;
+  --bs-primary-rgb: 30,79,181;   --bs-success-rgb: 31,122,77;
+  --bs-warning-rgb: 178,106,0;   --bs-danger-rgb: 194,49,43;  --bs-secondary-rgb: 138,148,163;
+  --bs-progress-bg: var(--pc-track);
+}
+/* Component buttons hard-code their colours at compile time, so set their component variables */
+.btn-primary { --bs-btn-bg:#1E4FB5; --bs-btn-border-color:#1E4FB5;
+               --bs-btn-hover-bg:#183F91; --bs-btn-hover-border-color:#183F91;
+               --bs-btn-active-bg:#14347A; --bs-btn-active-border-color:#14347A; }
+.btn-outline-success { --bs-btn-color:#1F7A4D; --bs-btn-border-color:#1F7A4D;
+               --bs-btn-hover-bg:#1F7A4D; --bs-btn-active-bg:#1F7A4D; --bs-btn-active-border-color:#1F7A4D; }
+.btn-outline-warning { --bs-btn-color:#7A4A00; --bs-btn-border-color:#B26A00;
+               --bs-btn-hover-color:#fff; --bs-btn-hover-bg:#7A4A00;
+               --bs-btn-active-color:#fff; --bs-btn-active-bg:#7A4A00; --bs-btn-active-border-color:#7A4A00; }
+.btn-outline-danger  { --bs-btn-color:#C2312B; --bs-btn-border-color:#C2312B;
+               --bs-btn-hover-bg:#C2312B; --bs-btn-active-bg:#C2312B; --bs-btn-active-border-color:#C2312B; }
+.btn-primary { --bs-btn-disabled-bg:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+.btn-outline-primary { --bs-btn-color:#1E4FB5; --bs-btn-border-color:#1E4FB5;
+               --bs-btn-hover-bg:#1E4FB5; --bs-btn-hover-border-color:#1E4FB5;
+               --bs-btn-active-bg:#1E4FB5; --bs-btn-active-border-color:#1E4FB5;
+               --bs-btn-disabled-color:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+.btn { --bs-btn-font-weight: 600; }                       /* §4.2: buttons at 600 */
+/* Surfaces are white "board" on the grey tray (§4.1). Bootstrap reads --bs-body-bg for these. */
+.form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); }  /* WCAG 1.4.11: 4.0:1 boundary */
+.form-check-input { --bs-form-check-bg: var(--pc-board); border-color: var(--pc-control); }
+.card       { --bs-card-bg: var(--pc-board); }
+.list-group { --bs-list-group-bg: var(--pc-board); }
+.modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
+.toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
+:focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
+/* One focus indicator. Bootstrap 5.3.9 draws its own focus glow (box-shadow) and sets outline:0
+   with selectors more specific than :focus-visible, so without these rules controls show two
+   indicators, or only Bootstrap's 25%-opacity glow. */
+/* 1. Glows Bootstrap exposes as variables: switch them off */
+.btn       { --bs-btn-focus-box-shadow: none; }
+.btn-close { --bs-btn-close-focus-shadow: none; }
+.navbar    { --bs-navbar-toggler-focus-width: 0; }
+/* 2. Glows Bootstrap hard-codes (no variable): remove them, keep the 4.0:1 control border */
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--pc-control); box-shadow: none; }
+.form-control.is-valid:focus, .form-control.is-invalid:focus,
+.form-select.is-valid:focus, .form-select.is-invalid:focus,
+.form-check-input.is-valid:focus, .form-check-input.is-invalid:focus,
+.was-validated .form-control:valid:focus, .was-validated .form-control:invalid:focus,
+.was-validated .form-select:valid:focus, .was-validated .form-select:invalid:focus,
+.was-validated .form-check-input:valid:focus, .was-validated .form-check-input:invalid:focus,
+.nav-link:focus-visible { box-shadow: none; }
+/* 3. Put the outline back where Bootstrap sets outline:0 (same specificity, later wins) */
+.btn:focus-visible, .btn-check:focus-visible + .btn, .btn-close:focus-visible,
+.nav-link:focus-visible, .navbar-toggler:focus-visible,
+.form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible {
+  outline:3px solid var(--pc-marker-blue); outline-offset:2px;
+}
+/* ===== End theme layer ===== */
+
+
+/* ----- Fonts (ADR-0009; files in assets/vendor/fonts/) ----- */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../vendor/fonts/atkinson-hyperlegible-next-latin-var.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("../vendor/fonts/atkinson-hyperlegible-mono-latin-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* ----- Custom tokens (design.md §4.2) ----- */
+:root {
+  --pc-font-pin: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --pc-fs-fine: 0.8rem;   /* step -1: anonymity fine print only, never smaller */
+  --pc-fs-0: 1rem;
+  --pc-fs-1: 1.25rem;
+  --pc-fs-2: 1.563rem;
+  --pc-fs-3: 1.953rem;
+  --pc-fs-4: 2.441rem;
+}
+
+
+/* ----- Base typography (design.md §4.2) ----- */
+body {
+  font-size: var(--pc-fs-0);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--pc-ink);
+}
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pc-ink);
+}
+h1 { font-size: var(--pc-fs-2); }
+h2 { font-size: var(--pc-fs-1); }
+h3, h4, h5, h6 { font-size: var(--pc-fs-0); }
+b, strong { font-weight: 600; }
+
+/* Type-scale steps as classes */
+.pc-fs-1 { font-size: var(--pc-fs-1); }
+.pc-fs-2 { font-size: var(--pc-fs-2); line-height: 1.2; }
+.pc-fs-3 { font-size: var(--pc-fs-3); line-height: 1.2; }
+.pc-fs-4 { font-size: var(--pc-fs-4); line-height: 1.2; }
+
+/* Numbers that update in place: Next's default digits are proportional (integrations.md §1) */
+.pc-num { font-variant-numeric: tabular-nums; }
+
+/* Monospace is for the PIN only (design.md §13); pc-pin and pc-pin-input build on this */
+.pc-font-pin { font-family: var(--pc-font-pin); font-weight: 600; }
+
+/* Paragraph and question measure */
+.pc-measure { max-width: 65ch; }
+
+/* The live page scales up on large screens (design.md §4.2) */
+html.pc-live { font-size: clamp(16px, 0.6vw + 10px, 20px); }
+
+
+/* ----- Layout widths (design.md §4.3). Left-aligned, never centred. Instructor pages use container-xxl. ----- */
+.pc-width-form    { max-width: 34rem; }
+.pc-width-student { max-width: 40rem; }
+
+
+/* ----- Site header and footer ----- */
+.pc-site-header {
+  background-color: var(--pc-board);
+  border-bottom: 1px solid var(--pc-rule);
+}
+.pc-wordmark {
+  font-size: var(--pc-fs-1);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pc-ink);
+}
+.pc-site-footer {
+  border-top: 1px solid var(--pc-rule);
+  color: var(--pc-ink-muted);
+}
+.pc-fine {
+  font-size: var(--pc-fs-fine);
+  line-height: 1.5;
+}
+
+
+/* ----- Toasts (design.md §7.10): bottom on mobile, top right from md up ----- */
+.pc-toasts {
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.pc-toast-close {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+@media (min-width: 768px) {
+  .pc-toasts {
+    top: 0;
+    bottom: auto;
+    left: auto;
+  }
+}

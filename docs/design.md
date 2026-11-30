@@ -210,15 +210,55 @@ This project has no Sass build, so Bootstrap is themed **only through its CSS cu
                --bs-btn-active-color:#fff; --bs-btn-active-bg:#7A4A00; --bs-btn-active-border-color:#7A4A00; }
 .btn-outline-danger  { --bs-btn-color:#C2312B; --bs-btn-border-color:#C2312B;
                --bs-btn-hover-bg:#C2312B; --bs-btn-active-bg:#C2312B; --bs-btn-active-border-color:#C2312B; }
-.form-control, .form-select { border-color: var(--pc-control); }  /* WCAG 1.4.11: 4.0:1 boundary */
+.btn-primary { --bs-btn-disabled-bg:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+.btn-outline-primary { --bs-btn-color:#1E4FB5; --bs-btn-border-color:#1E4FB5;
+               --bs-btn-hover-bg:#1E4FB5; --bs-btn-hover-border-color:#1E4FB5;
+               --bs-btn-active-bg:#1E4FB5; --bs-btn-active-border-color:#1E4FB5;
+               --bs-btn-disabled-color:#1E4FB5; --bs-btn-disabled-border-color:#1E4FB5; }
+.btn { --bs-btn-font-weight: 600; }                       /* §4.2: buttons at 600 */
+/* Surfaces are white "board" on the grey tray (§4.1). Bootstrap reads --bs-body-bg for these. */
+.form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); }  /* WCAG 1.4.11: 4.0:1 boundary */
+.form-check-input { --bs-form-check-bg: var(--pc-board); border-color: var(--pc-control); }
+.card       { --bs-card-bg: var(--pc-board); }
+.list-group { --bs-list-group-bg: var(--pc-board); }
+.modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
+.toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
 :focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
+/* One focus indicator. Bootstrap 5.3.9 draws its own focus glow (box-shadow) and sets outline:0
+   with selectors more specific than :focus-visible, so without these rules controls show two
+   indicators, or only Bootstrap's 25%-opacity glow. */
+/* 1. Glows Bootstrap exposes as variables: switch them off */
+.btn       { --bs-btn-focus-box-shadow: none; }
+.btn-close { --bs-btn-close-focus-shadow: none; }
+.navbar    { --bs-navbar-toggler-focus-width: 0; }
+/* 2. Glows Bootstrap hard-codes (no variable): remove them, keep the 4.0:1 control border */
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--pc-control); box-shadow: none; }
+.form-control.is-valid:focus, .form-control.is-invalid:focus,
+.form-select.is-valid:focus, .form-select.is-invalid:focus,
+.form-check-input.is-valid:focus, .form-check-input.is-invalid:focus,
+.was-validated .form-control:valid:focus, .was-validated .form-control:invalid:focus,
+.was-validated .form-select:valid:focus, .was-validated .form-select:invalid:focus,
+.was-validated .form-check-input:valid:focus, .was-validated .form-check-input:invalid:focus,
+.nav-link:focus-visible { box-shadow: none; }
+/* 3. Put the outline back where Bootstrap sets outline:0 (same specificity, later wins) */
+.btn:focus-visible, .btn-check:focus-visible + .btn, .btn-close:focus-visible,
+.nav-link:focus-visible, .navbar-toggler:focus-visible,
+.form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible {
+  outline:3px solid var(--pc-marker-blue); outline-offset:2px;
+}
 /* ===== End theme layer ===== */
 ```
 
-Everything after the theme layer uses only `pc-` classes.
+Everything after the theme layer uses only `pc-` classes, plus base element typography (`body`, `h1`–`h6`, `b`/`strong`), because Bootstrap has no variables for heading size or weight.
+
+This block is copied from `pulseclass/assets/css/style.css`. Phase 1 added three groups to the approved original, all to make Bootstrap match this document rather than to change it:
+- **One focus indicator.** Bootstrap 5.3.9 draws its own 25 % focus glow and sets `outline: 0` with selectors more specific than `:focus-visible`. The added rules switch the glow off (through variables where Bootstrap has them) and put the 3 px marker-blue outline back.
+- **White surfaces.** Bootstrap fills inputs, cards, list groups, modals and checkboxes from `--bs-body-bg`, which is the grey tray here. They are reset to `--pc-board` (§4.1).
+- **Missing component values:** `.btn-outline-primary` and the disabled `.btn-primary` in marker blue, buttons at weight 600 (§4.2), and the modal and toast at an 8 px radius (§4.4), with toast text at 1rem.
 
 Notes:
 - `.bg-success`, `.bg-warning`, `.bg-danger` and `.bg-secondary` read the `--bs-*-rgb` variables, so the bars pick up the marker colours with no extra CSS.
+- **Muted text uses `.text-body-secondary`**, which reads `--bs-secondary-color` (`--pc-ink-muted`, 6.9 : 1). Never use `.text-secondary` for text: it reads `--bs-secondary-rgb`, the graphite `--pc-none` (3.1 : 1), which fails WCAG 1.4.3. `--bs-secondary-rgb` stays graphite because `.bg-secondary` bars need it.
 - Bootstrap alerts use `--bs-*-text-emphasis` and `--bs-*-bg-subtle`. Their defaults are acceptable; override them only if a contrast check fails.
 
 ---
@@ -507,6 +547,7 @@ There must be no horizontal page scroll at 360 px (NFR-5). Long topic names wrap
 - Monospace for anything except the PIN.
 - Icon fonts or icon sets. Emoji in the UI (the "✓" and "▲" glyphs are typographic marks with accessible names).
 - A dark theme, and Bootstrap's default `#ffc107` yellow.
+- `.text-secondary` on text (use `.text-body-secondary`; see §5).
 - Fade-in or slide-up entrance animations; hover-lift effects on cards.
 - Showing per-topic vote counts to students.
 - "Submit" as a button label.

@@ -22,6 +22,9 @@
 - View variables set by each page's logic block: `$pageTitle`, `$pageScripts` (an array of JS filenames), `$meta`, `$htmlClass`, and **`$rootPath`**: the relative path from the page to the app root (`''` for `index.php` and `join.php`, `'../'` for `instructor/*.php`). `header.php` and `footer.php` build every asset URL as `$rootPath . 'assets/...'` (NFR-10).
 - `header.php` adds `?v=<filemtime>` to `style.css` and to each app script, so the long cache headers (SEO-9) never serve a stale file. Vendor files are not versioned this way, because they never change.
 - `apiRequest(path, {method, body})` and `showToast(message, variant)`, as in `api.md` §4.
+- `seo_head` `og` keys (settled by the SEO Specialist): `title`, `description`, `type` (default `website`), `image` (an app-relative path, output only when `APP_PUBLIC_URL` is set), `image_alt`, `twitter_card` (default `summary_large_image` with an image, otherwise `summary`). `og:site_name` is always output; `og:url` reuses the canonical URL. The image file is `assets/img/og-image.png` (P3-7).
+- The toast container is `#pc-toasts`. Toasts use `toast border-<variant>` on a white surface, never `text-bg-secondary` (white on graphite fails contrast).
+- `$pageScripts` entries must match `^[a-z0-9_-]+\.js$`; anything else is skipped and logged.
 
 ## Owner decisions for this phase (2026-12-01)
 
@@ -48,6 +51,20 @@
 | P1-7 | A temporary smoke page that uses the header and footer; confirm no notices | Frontend Developer | → P1-2, P1-6 | Temporary, deleted after the gate |
 | P1-8 | Reviews: Code (structure, `init` order), Security (SEC-1, SEC-4, SEC-10 skeleton), UI (tokens, focus ring, fonts, contrast) | Code, Security and UI Reviewers | ∥ B → P1-7 | `docs/reviews/{code,security,ui}-phase-1.md` |
 | P1-9 | QA: schema and seed import cleanly; the smoke page has no notices; `php -l` is clean; a request to a missing API path doesn't leak HTML | QA Tester | ∥ B → P1-7 | `docs/reviews/qa-phase-1.md` |
+
+## Integration log
+
+Small fixes made by the Lead while integrating, outside the owner's file list:
+
+| Change | File | Why |
+| --- | --- | --- |
+| `asset_version()` moved from `header.php` into `functions.php` | `includes/functions.php`, `includes/header.php` | Shared helpers belong in `includes/functions.php` (architecture §5), and `footer.php` uses it too |
+| Theme layer completed: white surfaces, `.btn-outline-primary`, disabled `.btn-primary`, button weight 600, modal and toast radius 8 px, toast text 1rem | `assets/css/style.css`, `design.md` §5 | Bootstrap defaults were overriding the approved design (gaps reported by the Frontend Developer) |
+| `.text-secondary` replaced by `.text-body-secondary` on the smoke page; rule added to `design.md` §5 and §13 | `_smoke.php`, `design.md` | `.text-secondary` is graphite at 3.1 : 1 and fails text contrast (found in the browser check) |
+
+**Incidents:** the first root `.htaccess` used `AddOutputFilterByType`, which needs `mod_filter` (not loaded in XAMPP), so the whole app returned 500 for a short time. It now uses `SetOutputFilter DEFLATE` by file extension.
+
+**Known Low items (accepted for now):** `/pulseclass/api` without a trailing slash gets Apache's HTML 301 to `api/`; a request for `api/.htaccess` gets Apache's HTML 403 (from `httpd.conf`). Neither exposes data.
 
 ## File ownership in this phase
 

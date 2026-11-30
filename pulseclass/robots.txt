@@ -1,0 +1,7 @@
+# PulseClass robots.txt (SEO-4)
+# Static file: the path below includes the deployment folder. On a public
+# deployment at the web root, change it to "Disallow: /api/" (open question Q7).
+# The noindex pages are deliberately NOT blocked, so crawlers can read their
+# noindex tag.
+User-agent: *
+Disallow: /pulseclass/api/

@@ -6,7 +6,7 @@ The goal is not a perfect architecture but an **explicit** one: every structural
 
 | Layer | Choice |
 | --- | --- |
-| Server | XAMPP: Apache 2.4, **PHP 8.0 or later** (8.2 recommended), MariaDB 10.4+ or MySQL 8.0+ |
+| Server | XAMPP: Apache 2.4, **PHP 8.1 or later** (8.2 recommended), MariaDB 10.4+ or MySQL 8.0+ |
 | Front end | HTML5, CSS3, vanilla JavaScript (ES2017: `fetch`, `async/await`, `const/let`; no modules, bundlers or transpilers) |
 | UI framework | Bootstrap **5.3.x** (CSS plus `bootstrap.bundle.min.js`), **stored locally** in `assets/vendor/bootstrap/` |
 | Approved third-party script | `assets/vendor/qrcode.min.js` (qrcodejs, MIT licence, dependency-free). This is the **only** third-party script besides Bootstrap. |
@@ -58,7 +58,8 @@ pulseclass/
 │   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE
 │   ├── auth.php               # require_login(), require_owner(), csrf_field(), csrf_check(),
 │   │                          # voter_token($lectureId), require_active_lecture()
-│   ├── functions.php          # e(), json_ok(), json_error(), read_json_body(), require_method(),
+│   ├── functions.php          # e(), json_ok(), json_error() (both via json_send()), read_json_body(),
+│   │                          # require_method(), asset_version(),
 │   │                          # generate_code(), compute_score(), band_for(), overall_score()
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
@@ -157,7 +158,7 @@ The only `$_SESSION` keys allowed are `instructor_id`, `csrf` and `voter_tokens`
 
 ### 7.3 Logging
 - PHP `error_log()` only, which goes to the XAMPP Apache/PHP error log. No custom log files.
-- Log exceptions and unexpected states. **Never log voter tokens, passwords, CSRF tokens or question text.**
+- Log exceptions and unexpected states. **Never log voter tokens, passwords, CSRF tokens or question text.** The API exception handler replaces any 64-hex value in a message with `[redacted]` (a PDO duplicate-key message can contain a voter token) and caps the message at 500 characters.
 - There is no request or analytics logging (keeps to the anonymity promise; Apache's access log is outside scope, A5).
 
 ### 7.4 Configuration
@@ -167,7 +168,7 @@ The only `$_SESSION` keys allowed are `instructor_id`, `csrf` and `voter_tokens`
 - `config.php` holds no secrets other than the local DB password. XAMPP's default is `root` with an empty password, which is acceptable for a lab demo.
 
 ### 7.5 Escaping (XSS)
-User text is stored raw (trimmed). It is escaped **at output**: by `e()` (`htmlspecialchars($s, ENT_QUOTES, 'UTF-8')`) in PHP, and by `textContent` in JS. See [ADR-0006](decisions/0006-store-raw-escape-on-output.md).
+User text is stored raw (trimmed). It is escaped **at output**: by `e()` (`htmlspecialchars((string) ($s ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')`, so null gives `''` and invalid UTF-8 becomes U+FFFD) in PHP, and by `textContent` in JS. See [ADR-0006](decisions/0006-store-raw-escape-on-output.md).
 
 ## 8. Security
 
@@ -180,7 +181,7 @@ All controls below are **[M]**. Each is cheap and can be demonstrated at the viv
 | SEC-3 | **CSRF.** The `$_SESSION['csrf']` token is created at login. Forms carry it as `<input type="hidden" name="csrf">`. `fetch` POSTs send it as an `X-CSRF-Token` header, read from `<meta name="csrf-token">`. It is checked with `hash_equals`. Every state change uses POST. |
 | SEC-4 | **Session hardening.** Before `session_start()`, call `session_set_cookie_params(['lifetime'=>0, 'path'=>APP_BASE_PATH.'/', 'httponly'=>true, 'samesite'=>'Lax'])`. Call `session_regenerate_id(true)` on login. Set `session.gc_maxlifetime` to 14400 (4 h), so a long lecture does not lose its voter tokens. Polling also keeps the session active. The `secure` flag is not set, because the demo runs on plain HTTP. |
 | SEC-5 | **Passwords.** Use `password_hash(PASSWORD_DEFAULT)` and `password_verify`. Passwords must be 8 or more characters. Login failures show one generic message. |
-| SEC-6 | **XSS.** Store user text raw (trimmed). PHP views escape output with `htmlspecialchars($s, ENT_QUOTES, 'UTF-8')` through an `e()` helper. **JavaScript renders all user data with `textContent` or `createElement`. Using `innerHTML` with user data is forbidden.** All API responses use a JSON content type. Test: `<img src=x onerror=alert(1)>` displays literally on both the student and instructor pages (TC-10). |
+| SEC-6 | **XSS.** Store user text raw (trimmed). PHP views escape output with `htmlspecialchars(…, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` through an `e()` helper. **JavaScript renders all user data with `textContent` or `createElement`. Using `innerHTML` with user data is forbidden.** All API responses use a JSON content type. Test: `<img src=x onerror=alert(1)>` displays literally on both the student and instructor pages (TC-10). |
 | SEC-7 | **Server-issued voter tokens.** Tokens come from `bin2hex(random_bytes(32))`, one per lecture, stored only in `$_SESSION['voter_tokens']` and in DB rows. They are never accepted from the client, never returned and never displayed. |
 | SEC-8 | **Lecture-state enforcement.** `require_active_lecture()` runs on all three student write endpoints and returns 410 `LECTURE_ENDED`. Topic and question IDs are validated against the lecture (FR-3.4, FR-4.4). |
 | SEC-9 | **Abuse limits.** Questions: 200 characters or fewer, not empty, at most 1 per token per 30 s. Upvotes: at most 1 per token per question, enforced by the DB primary key. Votes: one row per token per topic, enforced by a DB unique key. |

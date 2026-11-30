@@ -8,7 +8,7 @@ PulseClass has **no external services**: no third-party APIs, no CDNs at runtime
 | --- | --- | --- | --- | --- | --- |
 | Bootstrap | **5.3.9** (released 2026-11-11), from the official `bootstrap-5.3.9-dist.zip` | MIT (`bootstrap/LICENSE`) | `pulseclass/assets/vendor/bootstrap/css/bootstrap.min.css` (+ `.map`), `.../js/bootstrap.bundle.min.js` (+ `.map`) | Every page | Grid, components, toast, modal, collapse, validation styles |
 | qrcodejs | davidshimjs/qrcodejs **commit `04f46c6`** (2015-11-25, the last commit; the project has no tagged releases) | MIT (`qrcode.LICENSE`) | `pulseclass/assets/vendor/qrcode.min.js` | `live.js` | Render the join-URL QR code in the browser (FR-1.6 AC3, [S]) |
-| Atkinson Hyperlegible Next | **Version 2.001**, Google Fonts `v7`. Latin subset, **one variable `woff2`** (`wght` axis 200–800) that covers 400, 600 and 700 | SIL OFL 1.1 (`fonts/OFL-next.txt`) | `pulseclass/assets/vendor/fonts/atkinson-hyperlegible-next-latin-var.woff2` | `style.css` `@font-face` with `font-weight: 400 700` | UI typeface ([ADR-0009](decisions/0009-atkinson-hyperlegible-typeface.md)). **Has `tnum`: yes** (see below). |
+| Atkinson Hyperlegible Next | **Version 2.001**, Google Fonts `v7`. Latin subset, **one variable `woff2`** (`wght` axis 200–800) that covers 400, 600 and 700 | SIL OFL 1.1 (`fonts/OFL-next.txt`) | `pulseclass/assets/vendor/fonts/atkinson-hyperlegible-next-latin-var.woff2` | `style.css` `@font-face` with `font-weight: 200 800` (the file's axis) | UI typeface ([ADR-0009](decisions/0009-atkinson-hyperlegible-typeface.md)). **Has `tnum`: yes** (see below). |
 | Atkinson Hyperlegible Mono | **Version 2.001**, Google Fonts `v8`. Latin subset, static weight 600 | SIL OFL 1.1 (`fonts/OFL-mono.txt`) | `pulseclass/assets/vendor/fonts/atkinson-hyperlegible-mono-latin-600.woff2` | `style.css` `@font-face` | PIN display and input only |
 
 Downloaded 2026-12-01 (P0-5). SHA-256 of the files the app loads:
@@ -39,7 +39,7 @@ Rules:
 | Component | Required | Note |
 | --- | --- | --- |
 | Apache | 2.4 | Bundled with XAMPP |
-| PHP | **8.0+** (8.2 recommended) | **This machine currently has PHP 7.4.2, which is not compliant.** Upgrade XAMPP first (R7). |
+| PHP | **8.1+** (8.2 recommended). The code uses the `never` return type. | This machine runs **PHP 8.2.12** (XAMPP 8.2.12, Q1 resolved). |
 | PHP extensions | `pdo_mysql`, `mbstring` | Both are enabled by default in XAMPP. Check with `php -m`. |
 | DB | MariaDB 10.4+ or MySQL 8.0+ | XAMPP bundles MariaDB |
 | phpMyAdmin | any | Used only to import `schema.sql` and `seed.sql` |

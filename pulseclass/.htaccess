@@ -1,0 +1,41 @@
+# PulseClass root .htaccess (D4, D5, SEO-9). Every block is wrapped in
+# <IfModule>, so a missing module never causes a 500. No deployment path is
+# hard-coded here.
+
+# No directory listings (D4)
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
+# Compression (D5). mod_filter (AddOutputFilterByType) is not loaded in XAMPP,
+# so match by extension. Fonts and images are already compressed.
+<IfModule mod_deflate.c>
+    <FilesMatch "\.(html|php|css|js|json|svg|txt)$">
+        SetOutputFilter DEFLATE
+    </FilesMatch>
+</IfModule>
+
+# Caching via mod_headers (mod_expires is not loaded in XAMPP)
+<IfModule mod_headers.c>
+    # Vendored files never change in place: 1 year, immutable
+    <If "%{REQUEST_URI} =~ m#/assets/vendor/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    # App CSS and JS: 1 year; the markup adds ?v=filemtime to bust the cache
+    <If "%{REQUEST_URI} =~ m#/assets/(css|js)/#">
+        Header set Cache-Control "public, max-age=31536000"
+    </If>
+    # Favicons: 1 week
+    <FilesMatch "^favicon\.(svg|ico)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+    # Dynamic pages: never cached long (PHP sets its own headers; this is a floor)
+    <FilesMatch "\.php$">
+        Header setIfEmpty Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+# Correct type for woff2 if the server's mime map lacks it
+<IfModule mod_mime.c>
+    AddType font/woff2 .woff2
+</IfModule>

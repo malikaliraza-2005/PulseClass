@@ -1,0 +1,7 @@
+# Any request for a file that does not exist under api/ gets a JSON 404
+# from not_found.php instead of Apache's HTML error page (api.md §1, D2).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ not_found.php [L]
+</IfModule>
