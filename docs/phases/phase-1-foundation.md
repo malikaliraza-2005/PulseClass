@@ -18,7 +18,7 @@
 - [requirements.md §5](../requirements.md#5-seo-requirements) (SEO requirements)
 
 ## Interfaces fixed before building
-- `seo_head(array $meta): void` is called by `header.php`. Keys: `title`, `description`, `robots`, `canonical`, `og`, `jsonld`.
+- `seo_head(array $meta, string $rootPath): void` is called by `header.php`, which loads `seo.php` itself with `require_once` (so API requests never load it). Keys: `title` (the bare page name; `seo_head` formats "{title} | PulseClass"), `description`, `robots` (default `noindex,nofollow`), `canonical` (a path relative to the app root, output only when `APP_PUBLIC_URL` is set), `og`, `jsonld`. `seo_head` also outputs the favicon links and `theme-color`, using `$rootPath`. `header.php` sets `$meta['title']` from `$pageTitle` when it is missing.
 - View variables set by each page's logic block: `$pageTitle`, `$pageScripts` (an array of JS filenames), `$meta`, `$htmlClass`, and **`$rootPath`**: the relative path from the page to the app root (`''` for `index.php` and `join.php`, `'../'` for `instructor/*.php`). `header.php` and `footer.php` build every asset URL as `$rootPath . 'assets/...'` (NFR-10).
 - `header.php` adds `?v=<filemtime>` to `style.css` and to each app script, so the long cache headers (SEO-9) never serve a stale file. Vendor files are not versioned this way, because they never change.
 - `apiRequest(path, {method, body})` and `showToast(message, variant)`, as in `api.md` §4.

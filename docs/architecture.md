@@ -52,7 +52,7 @@ pulseclass/
 ├── index.php                  # Student PIN entry (the only indexable page)
 ├── join.php                   # Student lecture page (?code=)
 ├── includes/                  # .htaccess: Require all denied (never served directly)
-│   ├── init.php               # Loads config + the files below; timezone; session params; session_start();
+│   ├── init.php               # Loads config, db.php and functions.php; timezone; session params; session_start();
 │   │                          # if IS_API: display_errors off, X-Robots-Tag: noindex, warnings → exceptions,
 │   │                          # JSON exception handler, and a shutdown handler for fatal errors
 │   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE
@@ -60,7 +60,8 @@ pulseclass/
 │   │                          # voter_token($lectureId), require_active_lecture()
 │   ├── functions.php          # e(), json_ok(), json_error(), read_json_body(), require_method(),
 │   │                          # generate_code(), compute_score(), band_for(), overall_score()
-│   ├── seo.php                # seo_head($meta): title, description, robots, canonical, OG, JSON-LD
+│   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
+│   │                          # favicon, theme-color. Loaded by header.php, never by API files
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), navbar, toast container
 │   └── footer.php             # Bootstrap bundle, page scripts, anonymity note
 ├── instructor/
