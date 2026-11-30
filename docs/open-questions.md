@@ -4,7 +4,6 @@ These decisions belong to the **project owner**. Until each one is answered, imp
 
 | # | Question | Default until answered | Blocks | Affects |
 | --- | --- | --- | --- | --- |
-| Q1 | **PHP version.** XAMPP on this machine has PHP **7.4.2**, but the stack requires PHP 8. Upgrade XAMPP (recommended), or get the course to accept 7.4? | Upgrade to a PHP 8.2 XAMPP | **All slices (P0)** | [integrations.md §2](integrations.md#2-runtime-environment-xampp), R7 |
 | Q2 | **QR library.** Does the course allow one vendored, MIT-licensed plain-JS file (`qrcode.min.js`)? | Allowed; QR is [S] | S2 | FR-1.6 AC3, [ADR-0007](decisions/0007-vendored-assets-offline.md) |
 | Q3 | **Timezone.** Is Asia/Karachi (UTC+05:00) correct? | Asia/Karachi | S0 (`config.php`) | A7, [architecture.md §7.4](architecture.md#74-configuration) |
 | Q4 | **Instructor registration.** Keep it open to anyone on the LAN, or require a registration code from `config.php`? | Open (A4) | S1 | FR-1.1 |
@@ -14,4 +13,6 @@ These decisions belong to the **project owner**. Until each one is answered, imp
 
 ## Resolved
 
-_None yet._
+| # | Decision | Date | Notes |
+| --- | --- | --- | --- |
+| Q1 | **Upgraded to XAMPP 8.2.12** (PHP 8.2.12, MariaDB 10.4.32) at `C:\xampp`. The old 7.4.2 install is kept at `C:\xampp-old` as a backup. | 2026-12-01 | Checked over HTTP: `pdo_mysql` and `mbstring` are loaded, and PDO connects as `root`. Closes P0-1. |
