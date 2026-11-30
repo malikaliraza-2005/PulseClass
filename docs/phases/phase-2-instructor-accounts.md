@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Not started |
+| **Status** | **Analysis**: waiting on owner confirmation before code is written |
 | **Slices** | S1 |
 | **Goal** | An instructor can register, log in, see their (empty) dashboard and log out securely |
 | **Requirements** | FR-1.1, FR-1.2, FR-1.3 (empty state), SEC-3, SEC-4, SEC-5, SEO-3 |

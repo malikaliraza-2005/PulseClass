@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-1/foundation`. |
+| **Status** | **Done** (2026-12-01). Gate 1 passed and the owner approved it. Branch: `phase-1/foundation`. The smoke page was deleted after the gate. |
 | **Slices** | S0 |
 | **Goal** | A working shell: the database is loaded, the shared PHP layer is in place, and the theme, fonts and SEO page head render on a blank page with no notices |
 | **Requirements** | SEC-1, SEC-4, SEC-10, NFR-10, CSS-1, SEO-1 to SEO-4, SEO-9 |
@@ -75,11 +75,11 @@ Small fixes made by the Lead while integrating, outside the owner's file list:
 | `includes/seo.php`, `robots.txt`, `.htaccess`, `favicon.*` | SEO Specialist |
 
 ## Gate 1 (exit criteria)
-- [ ] `schema.sql` and `seed.sql` import into a fresh database with no errors.
-- [ ] The smoke page renders with Bootstrap, the theme layer, Atkinson fonts and the SEO head, and shows no PHP notices or console errors.
-- [ ] The demo login hash in the seed verifies.
-- [ ] No open Critical or High review findings.
-- [ ] Docs synced, and the owner approves.
+- [x] `schema.sql` and `seed.sql` import into a fresh database with no errors (QA rounds 1 and 2).
+- [x] The smoke page renders with Bootstrap, the theme layer, Atkinson fonts and the SEO head, and shows no PHP notices or console errors (headless Chrome and `error.log`).
+- [x] The demo login hash in the seed verifies.
+- [x] No open Critical or High review findings (no Medium either; Lows in [deferred.md](../reviews/deferred.md)).
+- [x] Docs synced, and the owner approved (2026-12-01).
 
 ## Review round 1 (2026-12-01)
 
