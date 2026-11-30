@@ -1,0 +1,13 @@
+# Local config holds DB credentials; config.example.php is committed instead
+pulseclass/config.php
+
+# Scratch files from reviews
+docs/reviews/*.tmp
+
+# Local tool settings
+.claude/settings.local.json
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
