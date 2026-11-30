@@ -43,7 +43,8 @@ All custom classes and variables use the `pc-` prefix, so they never collide wit
 ```
 pulseclass/
 ├── config.php                 # DB_HOST/DB_NAME/DB_USER/DB_PASS, APP_BASE_PATH ('/pulseclass'),
-│                              # APP_TIMEZONE ('Asia/Karachi'), DB_TIME_ZONE ('+05:00')
+│                              # APP_TIMEZONE ('Asia/Karachi'), DB_TIME_ZONE ('+05:00'),
+│                              # APP_PUBLIC_URL ('' on the LAN; SEO-5 to SEO-7)
 ├── config.example.php         # Committed template; config.php itself is git-ignored
 ├── robots.txt  .htaccess      # SEO-4, SEO-9 (owned by the SEO Specialist)
 ├── sitemap.php                # SEO-5, only active when APP_PUBLIC_URL is set
@@ -156,7 +157,8 @@ The only `$_SESSION` keys allowed are `instructor_id`, `csrf` and `voter_tokens`
 - There is no request or analytics logging (keeps to the anonymity promise; Apache's access log is outside scope, A5).
 
 ### 7.4 Configuration
-- `config.php` is the single place for the DB credentials, `APP_BASE_PATH`, `APP_TIMEZONE` and `DB_TIME_ZONE`.
+- `config.php` is the single place for the DB credentials, `APP_BASE_PATH`, `APP_TIMEZONE`, `DB_TIME_ZONE` and `APP_PUBLIC_URL`.
+- `APP_PUBLIC_URL` is the absolute public origin plus base path (for example `https://pulseclass.example.org`), with no trailing slash. It is `''` on the LAN, which turns off the canonical link, `og:url` and the sitemap (SEO-5 to SEO-7).
 - `init.php` calls `date_default_timezone_set(APP_TIMEZONE)`, and `db()` runs `SET time_zone = DB_TIME_ZONE`, because XAMPP's MariaDB has no named-timezone tables.
 - `config.php` holds no secrets other than the local DB password. XAMPP's default is `root` with an empty password, which is acceptable for a lab demo.
 
