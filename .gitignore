@@ -11,3 +11,6 @@ docs/reviews/*.tmp
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Phase smoke pages are never committed
+pulseclass/_smoke*.php

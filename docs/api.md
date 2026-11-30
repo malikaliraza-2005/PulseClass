@@ -7,6 +7,8 @@ There are two kinds of server interface:
 ## 1. Conventions
 
 - **Response type.** Every response from `api/*.php` is JSON: `Content-Type: application/json; charset=utf-8`. The API **never** returns an HTML page or redirect, and never contains PHP warnings: API files set `display_errors=0` and log errors with `error_log`.
+- **Unknown paths.** A request for any file under `api/` that does not exist gets 404 `NOT_FOUND` as JSON (`api/.htaccess` rewrites it to `api/not_found.php`). Apache's HTML error page is never shown.
+- **Fatal errors.** A PHP fatal error in an API file still returns 500 `SERVER_ERROR` as JSON, through a shutdown handler in `init.php`.
 - **Request bodies.** POST requests send `Content-Type: application/json`. `read_json_body()` decodes `php://input` and returns 400 `INVALID_INPUT` if the body is not a JSON object.
 - **Envelopes.**
   - Success: `{"status":"success","data":{...}}`.

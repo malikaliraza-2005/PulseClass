@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Analysis**: waiting on owner confirmation before code is written |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-1/foundation`. |
 | **Slices** | S0 |
 | **Goal** | A working shell: the database is loaded, the shared PHP layer is in place, and the theme, fonts and SEO page head render on a blank page with no notices |
 | **Requirements** | SEC-1, SEC-4, SEC-10, NFR-10, CSS-1, SEO-1 to SEO-4, SEO-9 |
@@ -19,8 +19,21 @@
 
 ## Interfaces fixed before building
 - `seo_head(array $meta): void` is called by `header.php`. Keys: `title`, `description`, `robots`, `canonical`, `og`, `jsonld`.
-- View variables set by each page's logic block: `$pageTitle`, `$pageScripts` (an array of JS filenames), `$meta`, `$htmlClass`.
+- View variables set by each page's logic block: `$pageTitle`, `$pageScripts` (an array of JS filenames), `$meta`, `$htmlClass`, and **`$rootPath`**: the relative path from the page to the app root (`''` for `index.php` and `join.php`, `'../'` for `instructor/*.php`). `header.php` and `footer.php` build every asset URL as `$rootPath . 'assets/...'` (NFR-10).
+- `header.php` adds `?v=<filemtime>` to `style.css` and to each app script, so the long cache headers (SEO-9) never serve a stale file. Vendor files are not versioned this way, because they never change.
 - `apiRequest(path, {method, body})` and `showToast(message, variant)`, as in `api.md` §4.
+
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | Branching: `main` was fast-forwarded to Phase 0. This phase is built on `phase-1/foundation`. Nothing is pushed without the owner's approval. |
+| D2 | A request for a missing file under `api/` returns JSON 404 `NOT_FOUND`, not Apache's HTML page. `api/.htaccess` rewrites any non-existent path to `api/not_found.php`. |
+| D3 | `$rootPath` is added to the fixed view variables (see above). |
+| D4 | Directory listing is off for the app (`Options -Indexes` in the root `.htaccess`). `sql/` and `includes/` deny all web access with their own `.htaccess` (`Require all denied`). |
+| D5 | `mod_deflate` is enabled in XAMPP's `httpd.conf`. Caching uses `mod_headers`. Every rule in `.htaccess` is wrapped in `<IfModule>`, so a missing module never causes a 500. |
+| D6 | Favicon: a "P" mark in `--pc-marker-blue` as `favicon.svg`, plus a 32×32 `favicon.ico` fallback. `<meta name="theme-color" content="#1E4FB5">`. |
+| D7 | Local setup: `C:\xampp\htdocs\pulseclass` is a directory junction to the repo's `pulseclass/`. The database is `pulse_class_db` in the local MariaDB. The smoke page (`pulseclass/_smoke.php`) is git-ignored and never committed. |
 
 ## Tasks
 

@@ -46,14 +46,15 @@ pulseclass/
 │                              # APP_TIMEZONE ('Asia/Karachi'), DB_TIME_ZONE ('+05:00'),
 │                              # APP_PUBLIC_URL ('' on the LAN; SEO-5 to SEO-7)
 ├── config.example.php         # Committed template; config.php itself is git-ignored
-├── robots.txt  .htaccess      # SEO-4, SEO-9 (owned by the SEO Specialist)
+├── robots.txt  .htaccess      # SEO-4, SEO-9, no directory listing (owned by the SEO Specialist)
 ├── sitemap.php                # SEO-5, only active when APP_PUBLIC_URL is set
-├── favicon.ico
+├── favicon.svg  favicon.ico   # "P" mark; theme-color #1E4FB5
 ├── index.php                  # Student PIN entry (the only indexable page)
 ├── join.php                   # Student lecture page (?code=)
-├── includes/
+├── includes/                  # .htaccess: Require all denied (never served directly)
 │   ├── init.php               # Loads config + the files below; timezone; session params; session_start();
-│   │                          # if IS_API: display_errors off + JSON exception handler
+│   │                          # if IS_API: display_errors off, X-Robots-Tag: noindex, warnings → exceptions,
+│   │                          # JSON exception handler, and a shutdown handler for fatal errors
 │   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE
 │   ├── auth.php               # require_login(), require_owner(), csrf_field(), csrf_check(),
 │   │                          # voter_token($lectureId), require_active_lecture()
@@ -66,6 +67,8 @@ pulseclass/
 │   ├── register.php  login.php  logout.php  dashboard.php
 │   └── create.php    live.php   end.php     summary.php
 ├── api/                       # JSON only; each file starts with define('IS_API', true);
+│   ├── .htaccess              # Rewrites any missing path to not_found.php
+│   ├── not_found.php          # Always 404 NOT_FOUND (JSON)
 │   ├── submit_feedback.php  submit_question.php  upvote_question.php
 │   └── get_questions.php    get_live_stats.php   moderate_question.php
 ├── assets/
@@ -83,12 +86,12 @@ pulseclass/
 │       ├── bootstrap/js/bootstrap.bundle.min.js
 │       ├── fonts/             # Atkinson Next (variable) + Mono woff2, OFL-next.txt, OFL-mono.txt (ADR-0009)
 │       └── qrcode.min.js
-└── sql/
+└── sql/                       # .htaccess: Require all denied
     ├── schema.sql
     └── seed.sql
 ```
 
-JavaScript finds the API through `<body data-api-base="api/">` on `join.php` and `<body data-api-base="../api/">` on instructor pages, so the paths are never hard-coded.
+Pages link assets through the `$rootPath` view variable (`''` at the app root, `'../'` in `instructor/`), so no path contains `APP_BASE_PATH` (NFR-10). JavaScript finds the API through `<body data-api-base="api/">` on `join.php` and `<body data-api-base="../api/">` on instructor pages, so the paths are never hard-coded.
 
 > **Location in this repository.** The application lives in `pulseclass/` at the repository root, so that it can be copied or symlinked into `C:\xampp\htdocs\pulseclass\`. The docs stay in `docs/`, outside the web root.
 

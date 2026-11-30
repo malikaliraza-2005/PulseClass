@@ -47,14 +47,15 @@ Rules:
 ## 3. Setup and LAN demo procedure
 
 1. **Install XAMPP with PHP 8.x.** Check with `C:\xampp\php\php.exe -v`. An older XAMPP bundle with PHP 7.4 does **not** meet the stack constraint. Start Apache and MySQL from the XAMPP Control Panel.
-2. **Deploy the project.** Copy `pulseclass/` to `C:\xampp\htdocs\pulseclass\`, or create a directory junction: `mklink /J C:\xampp\htdocs\pulseclass "<repo>\pulseclass"`. The vendor files are already committed in `assets/vendor/` (§1), so no internet is needed.
-3. **Create the database.** Open phpMyAdmin (`http://localhost/phpmyadmin`), then Import `sql/schema.sql`, then `sql/seed.sql`.
-4. **Configure.** Edit `config.php`: set the DB credentials (XAMPP default: `root` with an empty password), `APP_BASE_PATH = '/pulseclass'`, the timezone and the DB offset. The app sets the offset on each connection with `SET time_zone = '+05:00'`, because XAMPP's MariaDB has no named-timezone tables.
-5. **Find the LAN IP.** Run `ipconfig` and note the IPv4 address of the Wi-Fi adapter, for example `192.168.1.20`.
-6. **Open the firewall.** Allow "Apache HTTP Server" (`httpd.exe`) through Windows Defender Firewall on **Private** networks, and set the Wi-Fi network profile to Private.
-7. **Open the app via the LAN IP, not localhost.** On the instructor laptop, go to `http://192.168.1.20/pulseclass/instructor/login.php` and log in as `demo@pulseclass.test` / `Demo@1234`. The QR code and URL will then contain the reachable address. The live page warns if it was opened via localhost.
-8. **Connect the students.** Students join the same Wi-Fi network. If campus Wi-Fi blocks device-to-device traffic (client isolation), turn on Windows **Mobile Hotspot** on the laptop or use a phone hotspot, and use the laptop's IP on that network. For the Windows hotspot this is usually `192.168.137.1`.
-9. **Single-machine fallback.** Use several *different* browsers or browser profiles as students. All incognito windows of one browser share one cookie jar, so they count as one student.
+2. **Enable compression.** In `C:\xampp\apache\conf\httpd.conf`, uncomment `LoadModule deflate_module modules/mod_deflate.so`, then restart Apache (SEO-9). `mod_headers` is already on.
+3. **Deploy the project.** Copy `pulseclass/` to `C:\xampp\htdocs\pulseclass\`, or create a directory junction: `mklink /J C:\xampp\htdocs\pulseclass "<repo>\pulseclass"`. The vendor files are already committed in `assets/vendor/` (§1), so no internet is needed.
+4. **Create the database.** Open phpMyAdmin (`http://localhost/phpmyadmin`), then Import `sql/schema.sql`, then `sql/seed.sql`.
+5. **Configure.** Edit `config.php`: set the DB credentials (XAMPP default: `root` with an empty password), `APP_BASE_PATH = '/pulseclass'`, the timezone and the DB offset. The app sets the offset on each connection with `SET time_zone = '+05:00'`, because XAMPP's MariaDB has no named-timezone tables.
+6. **Find the LAN IP.** Run `ipconfig` and note the IPv4 address of the Wi-Fi adapter, for example `192.168.1.20`.
+7. **Open the firewall.** Allow "Apache HTTP Server" (`httpd.exe`) through Windows Defender Firewall on **Private** networks, and set the Wi-Fi network profile to Private.
+8. **Open the app via the LAN IP, not localhost.** On the instructor laptop, go to `http://192.168.1.20/pulseclass/instructor/login.php` and log in as `demo@pulseclass.test` / `Demo@1234`. The QR code and URL will then contain the reachable address. The live page warns if it was opened via localhost.
+9. **Connect the students.** Students join the same Wi-Fi network. If campus Wi-Fi blocks device-to-device traffic (client isolation), turn on Windows **Mobile Hotspot** on the laptop or use a phone hotspot, and use the laptop's IP on that network. For the Windows hotspot this is usually `192.168.137.1`.
+10. **Single-machine fallback.** Use several *different* browsers or browser profiles as students. All incognito windows of one browser share one cookie jar, so they count as one student.
 
 ## 4. Browser APIs relied on
 

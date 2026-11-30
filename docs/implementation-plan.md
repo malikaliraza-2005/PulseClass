@@ -1,6 +1,6 @@
 # Implementation Plan: Phases, Agents and Gates
 
-Status: Proposed · Date: 2026-12-01 · Execution: **Phase 0 done** (2026-12-01). **Phase 1: analysis**, waiting on owner confirmation before code is written
+Status: Proposed · Date: 2026-12-01 · Execution: **Phase 0 done** (2026-12-01). **Phase 1 in progress** on branch `phase-1/foundation`
 
 This plan breaks the work into **9 phases** (Phase 0 to Phase 8). Each phase delivers one or more complete vertical slices:
 
@@ -88,7 +88,7 @@ Each phase has its own file in [phases/](phases/). Every phase file lists the ph
 | Phase | File | Slices | Goal | Gate TCs | Status |
 | --- | --- | --- | --- | --- | --- |
 | 0 | [Readiness and sign-off](phases/phase-0-readiness.md) | none | PHP 8, approvals, repository, vendored files | n/a | **Done** (2026-12-01) |
-| 1 | [Foundation](phases/phase-1-foundation.md) | S0 | DB, `includes/`, theme, fonts, SEO head | Smoke checks | **Analysis**: waiting on owner confirmation |
+| 1 | [Foundation](phases/phase-1-foundation.md) | S0 | DB, `includes/`, theme, fonts, SEO head | Smoke checks | **In progress** |
 | 2 | [Instructor accounts](phases/phase-2-instructor-accounts.md) | S1 | Register, login, dashboard, logout | TC-01 | Not started |
 | 3 | [Create lecture and student join](phases/phase-3-create-and-join.md) | S2, S3 | Create a lecture; PIN, URL and QR; a phone joins | TC-02, 03, 04 | Not started |
 | 4 | [Core loop](phases/phase-4-core-loop.md) | S4 | Vote → Confusion Map in 3 s or less | TC-05 to 08, 15 | Not started |
