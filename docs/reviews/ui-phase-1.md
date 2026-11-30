@@ -108,3 +108,59 @@ All ratios computed with the WCAG 2.x formula.
 ## 6. Gate 1 view
 
 There are no Critical or High UI findings, so the UI review does not block Gate 1 by itself. UI-1-1 and UI-1-2 are in Phase 1's own files and are cheap to fix now. UI-1-3 to UI-1-6 are in the theme layer or in design.md, and fixing them now saves rework in Phases 3–5. If any Medium is deferred instead, it needs the owner's OK and an entry in `deferred.md`.
+
+---
+
+## 7. Re-verification (round 2)
+
+Date: 2026-12-01 · Commit: `d8b8b12` ("Phase 1: fix review round 1 findings") · Method: the round 1 scripts, re-run on ports 9343–9345 against `http://localhost/pulseclass/_smoke.php`, plus a new probe, `ui_probe_r2.mjs`. The probe adds 9 button classes to the page in the browser only, each in its base, hover, active and disabled state, along with `btn-sm`, `btn-lg`, a vote `btn-group`, `progress`, `progress-stacked`, `form-select`, `textarea`, `is-invalid`, a badge, `.text-body` and `nav-pills`. It also runs four toast-burst patterns and checks the toast position and forward tab order at 360 and 1400 px. Evidence is in the same scratch folder: `report-r2.json`, `probe-r2.json`, `pos-r2.json` and `out-r2\*.png`. I opened and looked at all the PNGs cited below.
+
+**Theme layer sync:** the `design.md` §5 code block (lines 184–269) and the `style.css` theme layer (lines 3–88) are **byte-identical** (`cmp` is clean).
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| UI-1-1 | **Closed** | Focused `input`, `select`, `textarea` and `is-invalid` input all compute to `rgb(255,255,255)`, with a single 3 px marker-blue outline and `box-shadow: none` (`probe-r2.json` → `focusSurfaces`; `report-r2.json` → `focus[0]`; `out-r2\focus-1.png`). |
+| UI-1-2 | **Closed** | No exception or console error after 4 synchronous toasts, 10 synchronous toasts (10 in the DOM mid-fade, settling to the newest 3), 8 toasts 70 ms apart (settling to 3), or the close button followed by autohide (`probe-r2.json` → `burst4`, `burst10`, `burstStaggered`, `autohideClose`, each `*_problems: []`). The full pass is also clean (`report-r2.json` → `problems: []`). |
+| UI-1-3 | **Closed** | Across `btn-primary`, `btn-secondary`, `btn-danger` and the four outline variants, no base, hover, active or disabled state uses a Bootstrap palette colour. The "A Bit Confused" button is `#7A4A00`/`#B26A00` when disabled and `#7A4A00` on hover. No state resolves to `#FFC107` (`probe-r2.json` → `buttons`; `out-r2\r2-buttons.png`). The one exception is a bare `.btn-link`, which is still `#0D6EFD` (see UI-1-7). The `btn-link text-danger` pattern used in §7.7 is marker red in every state. |
+| UI-1-4 | **Closed** | `.progress` and `.progress-stacked` compute `background-color: rgb(228,232,238)` (`--pc-track`) and `border-radius: 2px`. The dead `:root` line has been removed (`probe-r2.json` → `bars`; `out-r2\r2-buttons.png`). |
+| UI-1-5 | **Closed** | Heights: `.btn` 44, `btn-sm` 44, `btn-lg` 48, vote `btn-group` 48, `.form-control` 44, `.form-select` 44, the smoke page's button and input 44, `textarea` (3 rows) 86 (`probe-r2.json` → `sizes`, `buttons.*.h`; `report-r2.json` → `focus`). §5 records the rule. |
+| UI-1-6 | **Closed (doc)** | §6.4 now specifies `--pc-ink-muted` with white text, which is 6.91 : 1 (design.md line 409). The class that implements it is still to be chosen in Phase 3. A plain `text-bg-secondary` badge still renders white on graphite (`probe-r2.json` → `misc.badge`), so Phase 3 must not use it. Badges are listed in `deferred.md`. |
+| UI-1-7 | **Partly closed, partly deferred, partly open (Low)** | Closed: `btn-danger` `#C2312B`, `btn-secondary` `#4F5B6B`, and invalid colour and border `#C2312B` (on tray 5.06 : 1, previously 4.11). Deferred in `deferred.md`: nav pills (still `#0D6EFD`), badges (12 px, graphite) and the `info` toast (still `#0DCAF0`). **Still open and not deferred:** `btn-lg` radius 8 px (this includes the outer corners of the vote group) and `btn-sm` radius 4 px, against 6 px in §4.4; `.invalid-feedback` at 14 px, which is off the §4.2 scale; `.text-body` `#212529`; bare `.btn-link` `#0D6EFD` (hover `#0A58CA`, disabled `#6C757D`) (`probe-r2.json` → `sizes.btnLg`, `sizes.btnSm`, `misc.feedback`, `misc.textBody`, `buttonDefaultsFlagged`). Fix these, or add them to `deferred.md`. |
+| UI-1-8 | **Closed** | `#pc-toasts` now comes after `footer` (DOM order `header > main#main > footer > div#pc-toasts > script`). After a toast is triggered from "Show an error toast", the **next forward Tab** lands on the toast's Close button (44 × 44, 3 px outline) at both 360 and 1400 px (`pos-r2.json` → `w360`, `w1400` → `tabForward[0]`). The container is still outside any landmark. That is an informational axe "region" note only, and the polite live region works the same either way. |
+| UI-1-9 | **Closed** | The toasts sit bottom-right on every width: at 360 px, left 16 / right 16 / bottom 16 px, 328 wide; at 1400 px, right 31 / bottom 16 px, 350 wide. None overlaps the header (`pos-r2.json` → `toast`, `overlapsHeader=false`; `report-r2.json` → `responsive`; `out-r2\r2-toast-360.png`). §7.10 documents this. Note: on a phone the stack briefly covers the anonymity footer line. That is acceptable for 4–6 s, and the focused trigger stays visible. |
+| UI-1-10 | **Deferred** | Listed in `deferred.md` (Phase 3, P3-5). Unchanged: the Mono font still loads with `initiator=css` (`report-r2.json` → `resourceFonts`). |
+| UI-1-11 | **Deferred** | Listed in `deferred.md` (Phase 2, P2-4). Unchanged: the landmarks are `header`, `main#main` and `footer`, with no skip link. |
+| UI-1-12 | **Closed (doc)** | §11 now reads "focus ring (7.4 on white `--pc-board`, 6.7 on the grey `--pc-tray`)" (design.md line 538). |
+
+### New in round 2
+
+| ID | Severity | Finding | Evidence | Suggested fix | Owner |
+| --- | --- | --- | --- | --- | --- |
+| UI-1-13 | Low (doc) | The §5 prose says "Phase 1 added **three** groups to the approved original", but it now lists five bullets (focus, surfaces, component values, bars, targets). The theme-layer header comment also changed wording, which is fine because the block is synced. | design.md line 274 | Change it to "five groups", or drop the count. | Designer |
+
+### Regression pass (§14, round 2)
+
+Nothing regressed. Every round 1 "Pass" still passes:
+- Fonts: both loaded with `swap`, and the preload still has `crossorigin`.
+- `tabular-nums` still gives equal digit widths (50.56 px each).
+- Mono is still used only for the PIN.
+- Text sizes are still 12.8 to 39.06 px, with nothing smaller.
+- One `h1`, `lang="en"`, and one polite live region.
+- The footer microcopy is exact.
+- No horizontal scroll at 360, 576, 768, 992 or 1400 px, at 200 % zoom or at 400 % zoom.
+- With reduced motion on, nothing animates (`animated: []`).
+- No gradients, in-page shadows, uppercase text or tracking.
+- One `btn-primary` on the page.
+- Radii on the Phase 1 surface are 6 px for controls and 8 px for toasts.
+- The console is clean.
+
+The §14 rows that changed since round 1:
+
+| Item | Round 2 |
+| --- | --- |
+| Contrast of new colour use | Pass for everything now themed. The forward risk is limited to the deferred badge and the still-default `.btn-link` (UI-1-7) |
+| Radii and borders follow §4.4 | Pass for the Phase 1 surface and the bars (2 px). Still open: `btn-lg` 8 px and `btn-sm` 4 px (UI-1-7) |
+| Keyboard pass and focus not obscured | Pass. The toast Close button is next in tab order, and toasts no longer cover the header |
+| Template check (§13) | Pass. Banned `#ffc107` can no longer be reached through the vote buttons |
+
+**Round 2 counts:** Critical 0, High 0, Medium 0 open. Low open: UI-1-7 (remainder) and UI-1-13. Low deferred: UI-1-7 (part), UI-1-10 and UI-1-11. From the UI side, Gate 1 is clear.

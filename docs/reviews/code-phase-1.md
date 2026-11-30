@@ -109,3 +109,44 @@
 - **Probe files in the web root:** 20 untracked probe files (`pulseclass/api/_probe_qa_*.php`, `_probe_sec_*.php`) from the parallel QA and Security reviews are in the served app folder, which is junctioned into htdocs. They must be deleted before Gate 1 and must never be committed. I used some of them read-only as evidence above.
 - **Sessions on every API request:** every API request, including `not_found.php`, starts a session and sends `Set-Cookie`. This is harmless, and I'm not suggesting any extra machinery to avoid it.
 - **Unverified:** I did not run CODE-1-1 in a browser, because the Chrome extension was not connected. I did not test CODE-1-9 or the visual result of CODE-1-5 in a browser either.
+
+## Re-verification (round 2)
+
+| | |
+| --- | --- |
+| **Date** | 2026-12-01 |
+| **Change** | `git diff 13f3613..d8b8b12` (commit `d8b8b12`, "fix review round 1 findings") |
+| **Result** | All 9 round-1 findings are closed: 8 fixed, 1 closed with no action. 1 new Low (CODE-1-10). 0 Critical, 0 High, 0 Medium open. |
+
+**How I checked.** `php -l` is clean on every app file (the only parse error is the Security Reviewer's deliberate `api/_probe_sec_aparse.php`), and `node --check api.js` is clean. I made six temporary probes, `pulseclass/api/_probe_code_{api,api4xx,pexc,pbig,pfatal,pwarn}.php`, requested them over HTTP, and then **deleted** them (`ls api | grep -c _probe_code_` gives 0). I ran `seo_head` in the CLI from the scratchpad. The browser extension was still not connected, so I checked the two JS fixes by reading them against the vendored Bootstrap source only.
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| CODE-1-1 | **Closed** (by code reading; not run in a browser) | Eviction now calls `instance.hide()` (`evictToast`), and the toast is disposed only from `hidden.bs.toast` (`{ once: true }`), which Bootstrap fires as the *last* statement of its hide callback. Toasts already leaving (marked `data-pc-hiding` by `evictToast` or by `hide.bs.toast`) are not counted again. Case checked: a toast evicted while still fading in. Both queued callbacks fire on the same `transitionend` (or on the same-length fallback timer) in the order they were registered. The show callback runs first and schedules autohide. Then the hide callback fires `hidden`, and our `dispose()` clears that timer (`_clearTimeout`). No callback is left to run on a nulled `_element`. |
+| CODE-1-2 | **Closed** | `init.php` now sets `display_errors=0`, `log_errors=1` and `zend.exception_ignore_args=1` for every request, and the root `.htaccess` does the same through `php_flag` (it covers parse errors too). A page exception (`_probe_code_pexc`) gives **500** with the generic "Something went wrong" HTML; the partial output is discarded and there is no path. A page fatal (undefined function, `_probe_code_pfatal`) gives **500** with the same page. A page warning (`_probe_code_pwarn`) prints nothing, and the page continues with 200. Apache's `error.log` has `PulseClass page RuntimeException: code probe page exc in …:4`. `architecture.md` §7.2 now describes this. |
+| CODE-1-3 | **Closed** | `json_send()` now clears every buffer. `_probe_code_api` echoes `STRAY<b>` before `json_ok()`, and the body is pure JSON (214 bytes, starts with `{"status"`). The 4xx path (`_probe_code_api4xx`) is also pure JSON. The loop stops if a buffer can't be removed (`@ob_end_clean()` returns false), so it can't loop forever. |
+| CODE-1-4 | **Closed, no action** | Accepted in `deferred.md`: the path is relative to `data-api-base`, and api.md §4 specifies the 401 redirect to the instructor `login.php`. I agree; NFR-10 is unaffected. |
+| CODE-1-5 | **Closed** | `.btn-outline-success`, `-warning` and `-danger` now set hover, active and disabled colour and border colour (warning: hover border `#7A4A00`, disabled `#7A4A00`/`#B26A00`). The duplicate `.btn-primary` and `.btn` blocks are merged into one rule each. `.btn-secondary` and `.btn-danger` are themed too. The copy in `design.md` §5 was updated in the same commit. I didn't check the visual result. |
+| CODE-1-6 | **Closed** | (1) `architecture.md` §5 (line 113) now allows the documented property overrides, and the comment on `style.css` line 3 matches. (2) §5 (line 105) now allows the plain-text 500 for a missing config and the handlers' error responses. (3) The P1-5 row says `seo_head($meta, $rootPath)`, and the interfaces bullet credits `?v=` to `header.php` for `style.css` and to `footer.php` for scripts. |
+| CODE-1-7 | **Closed** | `isset($meta['canonical'])` is used now. CLI results with `APP_PUBLIC_URL='https://pc.example.org'`: `''` gives `https://pc.example.org/`, `'/'` gives the same, `'join.php'` gives `…/join.php`, and a missing key or `null` gives no canonical. `og:url` uses the same test. |
+| CODE-1-8 | **Closed** | `JSON_INVALID_UTF8_SUBSTITUTE` was added. `['jsonld' => ['a' => "\xff"]]` now outputs `<script type="application/ld+json">{"a":"\uFFFD"}</script>`, with U+FFFD as a literal character, instead of dropping the block. |
+| CODE-1-9 | **Closed** (by code reading) | An `AbortController` aborts after `REQUEST_TIMEOUT_MS = 10000`. The abort is caught around both `fetch()` and `response.json()` and turned into `NETWORK` with status 0, and the timer is cleared in `finally`. The code degrades gracefully if `AbortController` is missing. The owner's default is recorded in `api.md` §4 and `open-questions.md` Q9. A POST that times out may still have been applied on the server: votes are idempotent upserts, upvotes have a unique key, and the 30 s `TOO_FAST` throttle stops a retried question being posted twice, so a timeout is safe for every planned endpoint. |
+
+### Regression review of the new code
+
+- **`init.php` page handlers.** These are fine. They are installed only when `IS_API` is not defined, so API requests keep the JSON handlers. Both share `$logThrowable`, which redacts 64-hex values and caps messages at 500 characters. The temporary closures are `unset`. One known limit, with no action needed: if a page has already flushed more than `output_buffering` (4096 bytes) when it throws, the headers are sent. The handler then correctly prints nothing more, so the user gets a truncated page with status 200, and the error is still logged (`_probe_code_pbig`: 9000 bytes, then logged `code probe big`). Phase 2+ pages do their logic before `header.php`, so this won't come up in practice.
+- **Session save path and name.** These work. `session_name()` is `PULSECLASS`, and the cookie is `PULSECLASS=…; path=/pulseclass/; HttpOnly; SameSite=Lax`. `session_save_path()` is `C:\Users\offic\AppData\Local\Temp\pulseclass_sessions` (Apache runs as the user, so `sys_get_temp_dir()` is the user's Temp). gc is 1/1000 with `gc_maxlifetime` 14400, now applied only to PulseClass's own files. The fallback when the directory isn't writable logs and keeps PHP's default path. Note: if Apache is ever run as a Windows service, `sys_get_temp_dir()` becomes the service account's Temp. The code handles that, but the folder moves. `architecture.md` §8 SEC-4 documents the name and the path.
+- **`.htaccess` hardening.** No 500s: the smoke page returns 200 with 0 notices and `api/nope.php` returns the 404 JSON. `X-Content-Type-Options: nosniff` is present on all responses, and `X-Powered-By` is absent.
+- **Toast container moved to `footer.php`.** Fine. It's still the single `#pc-toasts` with `aria-live="polite"`. The removed `.pc-toasts` CSS has no remaining references, and the `bottom-0 end-0` utilities position it.
+- **`footer.php` regex** is now `\A…\z`. This is stricter: a filename followed by a trailing newline no longer passes `$`.
+
+### New finding
+
+#### CODE-1-10 · Low · `textarea.form-control` doesn't get the 44 px minimum
+- **File:** `pulseclass/assets/css/style.css` (the `.form-control, .form-select { … min-height: 44px; }` rule).
+- **Evidence:** Bootstrap's `textarea.form-control{min-height:calc(1.5em + .75rem + calc(var(--bs-border-width) * 2))}` has higher specificity (0,1,1) than `.form-control` (0,1,0), so it wins even though `style.css` loads later. That gives a textarea a minimum of about 38 px. The `-sm` and `-lg` textarea rules behave the same way. In practice a textarea with `rows="2"` or more is taller than 44 px anyway, so this only matters for a single-row textarea, such as a question box built as `<textarea rows="1">`.
+- **Fix:** Add `textarea.form-control` to the selector in the theme layer, or give question textareas `rows` of at least 2. Pick this up when the question form is built (Phase 3).
+- **Owner:** Frontend
+
+### Notes for the Lead
+- Security probe files are still in the web root (`pulseclass/_probe_sec_p*.php` and `pulseclass/api/_probe_sec_a*.php`, 11 files, untracked). All the earlier QA and Security probes are gone. My own `_probe_code_*` files are deleted.

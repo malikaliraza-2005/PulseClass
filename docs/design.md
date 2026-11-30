@@ -271,7 +271,7 @@ This project has no Sass build, so Bootstrap is themed **only through its CSS cu
 
 Everything after the theme layer uses only `pc-` classes, plus base element typography (`body`, `h1`–`h6`, `b`/`strong`), because Bootstrap has no variables for heading size or weight.
 
-This block is copied from `pulseclass/assets/css/style.css`. Phase 1 added three groups to the approved original, all to make Bootstrap match this document rather than to change it:
+This block is copied from `pulseclass/assets/css/style.css`. Phase 1 added these groups to the approved original, all to make Bootstrap match this document rather than to change it:
 - **One focus indicator.** Bootstrap 5.3.9 draws its own 25 % focus glow and sets `outline: 0` with selectors more specific than `:focus-visible`. The added rules switch the glow off (through variables where Bootstrap has them) and put the 3 px marker-blue outline back.
 - **White surfaces.** Bootstrap fills inputs, cards, list groups, modals and checkboxes from `--bs-body-bg`, which is the grey tray here. They are reset to `--pc-board` (§4.1).
 - **Missing component values:** every button variant used (primary, secondary, danger and the four outlines) gets its hover, active and disabled colours from the tokens, so nothing falls back to Bootstrap's palette (including `#ffc107`). `.btn-secondary` is `--pc-ink-muted`, not graphite, because white on graphite is 3.1 : 1. Buttons are weight 600 (§4.2); the modal and toast have an 8 px radius (§4.4), with toast text at 1rem; invalid-field colour is `--pc-attention`.

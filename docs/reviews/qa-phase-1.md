@@ -68,3 +68,60 @@ Date: 2026-12-01 · Tester: QA Tester agent · Branch: `phase-1/foundation` · S
 - All QA probes were deleted: `_probe_qa_{exception,warning,fatal,undefined_fn,body,tz,parse_entry,parse_include}.php` and `_probe_qa_broken_inc.txt`. `find pulseclass -name "_probe_qa*"` returns nothing, and `GET api/_probe_qa_tz.php` now returns the JSON 404.
 - `pulse_class_db` was dropped and re-imported from `schema.sql` and `seed.sql` as the final step. The counts were verified as 1 / 1 / 3 / 0 / 0 / 0.
 - Scratch evidence (import logs, smoke HTML, CDP report and screenshots) is outside the repo, in the session scratchpad `qa/` folder.
+
+## Regression (round 2)
+
+Date: 2026-12-01 · Commit under test: `d8b8b12` ("Phase 1: fix review round 1 findings") · Same environment and tools as round 1. Following the new section at the end of [testing.md](../testing.md), "no notices" is now proved by watching `C:\xampp\apache\logs\error.log` for new lines, because error display is off. A CLI render with E_ALL was kept as an extra check.
+
+**Result: 25 Pass, 0 Fail, 2 N/A. QA-1-1 is fixed and verified.**
+
+| # | Case | Actual (round 2) | Result |
+| --- | --- | --- | --- |
+| R-1 | Fresh import (1a) | DB dropped; `schema.sql` and `seed.sql` imported with `--show-warnings -v`. Both exit codes 0, and 0 lines matching warning or error. | Pass |
+| R-2 | Tables and seed (1b–1d) | 6 tables, all InnoDB with `utf8mb4_unicode_ci`. Counts 1/1/3/0/0/0, code `K7QM3X`, topics in order: PHP PDO Database Connection / SQL Injection Prevention / Password Hashing. `sql/` is unchanged since round 1 (`git diff 13f3613 d8b8b12 -- pulseclass/sql` is empty), so it still matches `database.md`. | Pass |
+| R-3 | Second import (1e) | schema: `ERROR 1050 … 'instructors' already exists`, exit code 1. seed: `ERROR 1062 … 'demo@pulseclass.test'`, exit code 1. With `--force`, all 3 INSERTs are rejected. Counts stay 1/1/3. | Pass |
+| R-4 | Demo hash (2) | `password_verify('Demo@1234', <DB hash>)` returns `true`. | Pass |
+| R-5 | `php -l` (3) | 10 app files (the same list as round 1): all report "No syntax errors detected". The Security Reviewer's untracked `_probe_sec_aparse.php` and `_probe_sec_pparse.php` fail on purpose and were excluded (see O-9). | Pass |
+| R-6 | Smoke page notices (4a) | GET `_smoke.php`: 200. During the page load and the headless-browser run, `error.log` gained 0 `PHP Notice/Warning/Deprecated/Fatal` lines. Its only new line was another agent's 404 for a deleted `_probe_sec_pexc.php`. A CLI render with `error_reporting(-1)` and a catch-all error handler caught nothing (`error_get_last()` = null), and its output is identical to Apache's apart from `?v=`. | Pass |
+| R-7 | Browser (4b) | CDP `problems: []`. 9 requests, all 200. The toast shows "Question posted" (radius 8 px). No overflow at 360 px. `#pc-toasts` (`aria-live="polite"`) is still the only live region, now after the footer. | Pass |
+| R-8 | Theme, fonts, SEO head (4c) | Both Atkinson faces are `loaded`. The computed styles are the same as round 1 (Atkinson Next body, `.btn-primary` `rgb(30,79,181)` at weight 600, Mono PIN, 3 px focus ring). The title is "Smoke test \| PulseClass", with robots `noindex,nofollow`, `theme-color #1E4FB5`, both favicons and the woff2 preload with `crossorigin`. | Pass |
+| R-9 | Unknown API paths (5a) | `api/missing.php`, `api/`, `api/a/b.json`, `api/not_found.php` and POST `api/missing.php` all return 404 JSON `NOT_FOUND` with `application/json; charset=utf-8` and `X-Robots-Tag: noindex`. | Pass |
+| R-10 | API runtime errors (5b) | Exception, warning, memory fatal and undefined function (each echoing stray text first) all return 500 JSON `SERVER_ERROR`. The body is exactly 92 bytes. Each is logged, and the token is logged as `[redacted]`. | Pass |
+| R-11 | Bad JSON body (5c) | `{bad json`, empty, `[1,2]`, `"str"` and `null` all return 400 `INVALID_INPUT`. `{"a":1}` returns 200 success. | Pass |
+| R-12 | Wrong method (5d) | GET and PUT return 405 `METHOD_NOT_ALLOWED` with `Allow: POST`. | Pass |
+| R-13 | Known Low items (5e) | `/pulseclass/api` gives an HTML 301 to `api/`, and `api/.htaccess` gives an HTML 403 (298 bytes). Unchanged, as documented. | Pass |
+| R-14 | **QA-1-1 re-test** (5f) | Entry file with `$x = ;` after the `init.php` line: **`HTTP/1.0 500`, `Content-Length: 0`, `Connection: close`, empty body**, with no path and no `X-Powered-By`. `error.log` has `PHP Parse error: … _probe_qa_parse_entry.php on line 4`. A parse error in a file included after `init.php` still returns JSON 500 `SERVER_ERROR` (logged as `PulseClass API ParseError`). This matches the reworded `api.md` §1. | **Pass (fixed)** |
+| R-15 | Page exception (new) | A page-mode probe (no `IS_API`) that echoes "PARTIAL" and then throws returns 500 `text/html` with the generic "Something went wrong \| PulseClass" page (`noindex,nofollow`). "PARTIAL" is discarded, and no path or message appears. Logged as `PulseClass page RuntimeException`. | Pass |
+| R-16 | Page warning (new) | Reading an undefined key returns 200 with body `before\|\|after`. No warning text is shown. `error.log` has `PHP Warning: Undefined array key "missing"`. The `@`-suppressed read is not logged. | Pass |
+| R-17 | Denied folders (6a) | `sql/`, `sql/schema.sql`, `sql/seed.sql`, `includes/`, `includes/init.php`, `includes/.htaccess`, `assets/`, `assets/css/`, `assets/vendor/`, `SQL/schema.sql`, `sql/schema.sql.` and `includes/init.php::$DATA` all return 403. | Pass |
+| R-18 | `config.php` (6b) | `config.php` and `config.example.php` both return 200 with a 0-byte body. | Pass |
+| R-19 | robots.txt (7a) | `User-agent: *` / `Disallow: /pulseclass/api/`. | Pass |
+| R-20 | gzip (7b) | gzip on style.css, api.js, Bootstrap CSS and JS, qrcode, favicon.svg, robots.txt, `_smoke.php` and the API JSON. woff2 and ico are not compressed. | Pass |
+| R-21 | Long cache (7c) | Vendor (CSS, JS, both fonts, qrcode): `public, max-age=31536000, immutable`. `style.css?v=` and `api.js?v=`: `public, max-age=31536000`. Favicons: `max-age=604800`. | Pass |
+| R-22 | PHP not long-cached (7d) | `_smoke.php` and the API send `no-store, no-cache, must-revalidate`. `config.php` sends `no-cache, must-revalidate`. | Pass |
+| R-23 | `?v=` equals filemtime (7e) | style.css: filemtime 1796073552 = `?v=1796073552`. api.js: 1796073586 = `?v=1796073586`. The repo and junction paths agree. Both files changed in `d8b8b12`, and the versions moved with them (round 1: 1796072621 and 1796072521). | Pass |
+| R-24 | Timezone (8) | `db_tz "+05:00"`, `db_now` = `php_now` = `2026-12-01 02:26:08`, `php_tz Asia/Karachi`. | Pass |
+| R-25 | Session and headers (new for the fixes) | `Set-Cookie: PULSECLASS=…; path=/pulseclass/; HttpOnly; SameSite=Lax` on the page and the API. No `PHPSESSID` is set. A counter probe with a cookie jar returned n = 1, 2, 3, so the session persists, with `session_name()` = `PULSECLASS` and save path `…\pulseclass_sessions`. A stray `PHPSESSID` cookie is ignored (n = 1). `X-Powered-By` is gone, and `X-Content-Type-Options: nosniff` is on the page, the API and the empty 500. | Pass |
+| — | TC-06, TC-07 | Phase 4. | N/A |
+
+### Round 2 observations
+
+- **O-2 (update).** The cookie is now `PULSECLASS`. Every API response, including 404s, still starts a session, as designed.
+- **O-3 (update).** `X-Powered-By` has been removed. `Server: Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.2.12` is still sent. That needs `ServerTokens Prod` in `httpd.conf`, which is environment-level; it is for Phase 7 hardening.
+- **O-8 (new).** Page-mode error handling relies on XAMPP's `php.ini` `output_buffering=4096` (the CLI value is 0). Pages do not call `ob_start()`. So the generic 500 page replaces partial output only if less than about 4 KB has been sent. After that, headers are already sent, `$sendErrorPage` returns early, and the user gets a truncated page. Nothing leaks, because display is off. This is worth knowing for long pages such as `live.php` and `summary.php`. The Backend Developer could consider `ob_start()` for pages too. It is not a defect against the current docs.
+- **O-9 (new).** At test time there were 11 untracked `_probe_sec_*` files from the Security Reviewer, in `pulseclass/` and `pulseclass/api/`. Two of them have intentional parse errors. Until they are removed, a blanket `php -l` over `pulseclass/` reports 2 errors, and those URLs are live on the server. They are not QA's to delete.
+
+### Gate 1 checklist (round 2)
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| `schema.sql` and `seed.sql` import into a fresh database with no errors | **Pass** | R-1 to R-3 |
+| The smoke page renders with Bootstrap, the theme layer, Atkinson fonts and the SEO head, and shows no PHP notices or console errors | **Pass** | R-6 to R-8 (error.log watch and CDP) |
+| The demo login hash in the seed verifies | **Pass** | R-4 |
+| No open Critical or High review findings | **Pass** | QA has 0 open (QA-1-1 was Low and is now fixed, R-14). `security-phase-1.md` reports 0 Critical and 0 High. The phase log's round 1 totals are 0 Critical and 0 High across the code, security, UI and QA reviews. |
+| Docs synced, and the owner approves | **Pending (owner)** | `api.md` §1 now describes the empty-500 parse-error case, which matches R-14. `testing.md` has the log-watch method used here. Owner approval is outstanding. |
+
+### Round 2 clean-up
+
+- QA probes created and deleted: `_probe_qa_{exception,warning,fatal,undefined_fn,body,tz,parse_entry,parse_include,page_exc,page_warn,session}.php` and `_probe_qa_broken_inc.txt`. `find pulseclass -name "_probe_qa*"` finds 0 files, and `api/_probe_qa_session.php` now returns 404.
+- `pulse_class_db` was dropped and re-imported from `schema.sql` and `seed.sql` as the final step, and the counts were checked again (1/1/3/0/0/0, `K7QM3X`).

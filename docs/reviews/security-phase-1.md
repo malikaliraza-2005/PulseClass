@@ -220,3 +220,54 @@ Notes: the redaction is case-insensitive and also covers the PDO duplicate-key c
 ## Anonymity (architecture §8.1)
 
 Phase 1 stores and logs no IP addresses or other identifying data. There are no `REMOTE_ADDR`, `X-Forwarded-For` or `User-Agent` reads. The schema has no IP, name, email or device columns for students (only `voter_token CHAR(64)`). The app writes no custom log files. The one gap is a documentation gap about the Apache error log (SEC-1-8).
+
+## Re-verification (round 2)
+
+| | |
+| --- | --- |
+| **Date** | 2026-12-01 |
+| **Commit verified** | `d8b8b12` ("Phase 1: fix review round 1 findings") |
+| **Method** | Live `curl -i` requests against 17 temporary probes: 6 as `pulseclass/_probe_sec_*.php` (page context) and 5 as `pulseclass/api/_probe_sec_*.php`, plus repeat requests. **Every probe was deleted afterwards.** Former probe URLs return 404, `api/` holds only `.htaccess` and `not_found.php`, and `git status` is clean. No source files were edited, and Apache and MySQL were left running. |
+
+### Status
+
+| ID | Severity | Status | Evidence |
+| --- | --- | --- | --- |
+| SEC-1-1 | Medium | **Closed** | See the table below. Every page error gives the generic 500 page or an empty 500. Every API error gives the JSON envelope. No path, trace or argument appeared in any response. Runtime values: `display_errors=0`, `zend.exception_ignore_args=1`. |
+| SEC-1-2 | Low | **Closed for the app part** (the Apache part is deferred) | No `X-Powered-By` on PHP pages, API responses, static files or 403s. `X-Content-Type-Options: nosniff` is on every response, including `robots.txt` and the Apache 403. The `Server: Apache/2.4.58 (Win64) OpenSSL/3.1.3 PHP/8.2.12` header remains, as deferred. |
+| SEC-1-3 | Low | Deferred (open) | Not retested. Listed correctly in `deferred.md`. |
+| SEC-1-4 | Low | Deferred (open) | Not retested. Listed correctly in `deferred.md`. |
+| SEC-1-5 | Low | **Closed** | The cookie is `PULSECLASS=…; path=/pulseclass/; HttpOnly; SameSite=Lax`. `session_save_path()` = `C:\Users\offic\AppData\Local\Temp\pulseclass_sessions`; the session file for a new ID exists there and **not** in `C:\xampp\tmp`. The directory's ACL allows only SYSTEM, Administrators and the owner account. Strict mode still holds: a forged `PULSECLASS=attackerchosen…` and a `?PULSECLASS=` in the URL were both replaced with a fresh ID, and a valid ID was reused with no new `Set-Cookie`. `gc_maxlifetime=14400`. |
+| SEC-1-6 | Low | **Closed** | The regex is now `/\A[a-z0-9_-]+\.js\z/`. With `['ok.js', "a.js\n", '../x.js', 'A.js']`, only `ok.js` was emitted, and the other three were skipped and logged (3 × `footer.php: skipped an invalid $pageScripts entry`). |
+| SEC-1-7 | Low | Deferred (open) | Listed in `deferred.md` (see the note below). |
+| SEC-1-8 | Low | **Closed** | `architecture.md` §8.1 point 2 now says Apache's error log, where PHP writes the app's `error_log` lines, prefixes each line with the client IP. §7.3 also names the real log file. The optional §7.3 advice (keep lecture, topic and question IDs out of student-endpoint log lines) was not adopted. That is acceptable, but worth remembering in Phase 4. |
+
+### SEC-1-1 evidence
+
+| Probe | Context | HTTP | Body | Log |
+| --- | --- | --- | --- | --- |
+| Uncaught exception from `probe_fn('PROBE_SECRET_ARG')`, message containing SQL and a 64-hex value, after `echo` | page | 500 `text/html` | generic "Something went wrong" page (366 bytes), partial output discarded | `PulseClass page RuntimeException: … token=[redacted]` |
+| Warning plus notice | page | 200 | `page continued` only, no warning text | PHP `Warning` lines (not shown to the client) |
+| Memory-exhaustion fatal error after `echo` | page | 500 | generic page | PHP `Fatal error` |
+| Call to an undefined function with a string argument | page | 500 | generic page | `PulseClass page Error: …` |
+| Parse error in the entry file | page | 500 | **empty** (`Content-Length: 0`) | PHP `Parse error` |
+| Exception from `probe_fn('PROBE_SECRET_ARG')` with a 64-hex value, after `echo` | API | 500 `application/json` | `SERVER_ERROR` envelope | `PulseClass API RuntimeException: … token=[redacted]` |
+| Warning | API | 500 | envelope | `ErrorException` |
+| Memory-exhaustion fatal error | API | 500 | envelope | PHP `Fatal error` |
+| Parse error in the entry file | API | 500 | **empty**, `text/html` | PHP `Parse error` |
+
+The empty 500 for an API parse error is now documented in api.md §1, and `apiRequest()` maps it to `SERVER_ERROR`. `PROBE_SECRET_ARG` appeared in no response and in no log line.
+
+### Deferred items check (`docs/reviews/deferred.md`)
+
+The SEC rows are accurate:
+- SEC-1-2 (part) correctly names `ServerTokens` and `ServerSignature` as the remaining items.
+- SEC-1-3 and SEC-1-4 match the findings.
+- No Medium finding was deferred.
+
+One wording nit on SEC-1-7: "PHP validates every length before writing (`mb_strlen`)" describes validation planned for Phases 3 to 5, which does not exist yet in Phase 1. Non-strict mode also silently coerces invalid `ENUM` values to `''`, not only over-long strings. Suggest: "PHP will validate every length and enum value before writing (FR-4.1, SEC-9); defence in depth only." The deferral itself is reasonable.
+
+### New observations (no new findings)
+
+- The session directory comes from `sys_get_temp_dir()`, so it depends on the account Apache runs as. Today that is the owner's own `%TEMP%`, which is private. If Apache is installed as a Windows service (LocalSystem), it would become `C:\Windows\Temp\pulseclass_sessions`. That is still a dedicated directory, but the change is worth a line in `integrations.md` if the setup changes. Informational.
+- Page warnings are logged by PHP's own handler, so the 64-hex redaction does not apply to them, only to thrown exceptions. Warning messages do not normally carry request data. Informational.
