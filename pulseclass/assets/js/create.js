@@ -49,7 +49,11 @@
       input.id = 'topic-' + n;
       feedback.id = 'topic-' + n + '-feedback';
       input.setAttribute('data-feedback', feedback.id);
-      input.setAttribute('aria-describedby', feedback.id);
+      // Keep any shared description (the list-level count error) after the row's own (UI-3-17).
+      const extra = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (ref) {
+        return ref !== '' && !/^topic-\d+-feedback$/.test(ref);
+      });
+      input.setAttribute('aria-describedby', [feedback.id].concat(extra).join(' '));
       if (removeHint !== null) {
         removeHint.textContent = ' topic ' + n;
       }
@@ -75,6 +79,12 @@
 
     addButton.disabled = atMax;
     help.textContent = atMax ? HELP_FULL : HELP_DEFAULT;
+
+    // The server's "Add 3 to 6 topics." goes once the count is right (UI-3-17).
+    const countFeedback = document.getElementById('topics-feedback');
+    if (countFeedback !== null && count >= MIN && count <= MAX) {
+      countFeedback.hidden = true;
+    }
   }
 
   // Later rows that repeat an earlier name (ignoring case and outer spaces) are invalid.

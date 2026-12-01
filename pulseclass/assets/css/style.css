@@ -262,10 +262,19 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 
 
 /* ----- Live page: join panel (design.md §6.3) ----- */
-.pc-qr { width: 192px; max-width: 100%; }                       /* drawn at 320px by live.js */
+/* Drawn at 320px by live.js and scaled. A QR needs a quiet zone of 4 white modules round it
+   (the join URL gives about 29 modules, so 4 modules is about 14% of the code's width): the
+   padding provides it on the white board colour (UI-3-15). */
+.pc-qr {
+  box-sizing: content-box;
+  width: 192px;
+  max-width: calc(100% - 56px);
+  padding: 28px;
+  background-color: var(--pc-board);
+}
 .pc-qr img, .pc-qr canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-@media (min-width: 992px)  { .pc-qr { width: 240px; } }
-@media (min-width: 1400px) { .pc-qr { width: 320px; } }             /* projector (UI-3-11) */
+@media (min-width: 992px)  { .pc-qr { width: 240px; padding: 34px; max-width: calc(100% - 68px); } }
+@media (min-width: 1400px) { .pc-qr { width: 320px; padding: 46px; max-width: calc(100% - 92px); } }   /* projector (UI-3-11) */
 
 
 /* ----- Live page: topic rows (design.md §4.4, §6.3, §7.2): flat rows on one board, a bottom

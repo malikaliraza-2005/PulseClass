@@ -139,8 +139,10 @@
       const max = input.maxLength > 0 ? input.maxLength : 6;
       const start = input.selectionStart === null ? input.value.length : input.selectionStart;
       const end = input.selectionEnd === null ? input.value.length : input.selectionEnd;
+      // Keep the end of a longer paste: "Code: K7QM3X" gives "K7QM3X", not "CODEK7" (UI-3-16).
       const cleaned = data.replace(/[^A-Za-z0-9]/g, '');
-      const value = (input.value.slice(0, start) + cleaned + input.value.slice(end)).slice(0, max);
+      const joined = input.value.slice(0, start) + cleaned + input.value.slice(end);
+      const value = joined.length > max ? joined.slice(-max) : joined;
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
