@@ -10,7 +10,6 @@ require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/lectures.php';
 
-const SUMMARY_QUESTION_LIMIT = 50;   // the open-question list limit (database.md §6.7; Phase 6 D4)
 const BAND_WORDS = ['good' => 'Good', 'watch' => 'Watch', 'attention' => 'Needs attention', 'none' => 'No votes yet'];
 
 $pdo = db();
@@ -24,10 +23,19 @@ $overallBand = band_for($overall);
 $reteach = reteach_topics($topics);
 $voters = active_voters($pdo, $lectureId);
 $counts = question_status_counts($pdo, $lectureId);
-$openQuestions = lecture_questions($pdo, $lectureId, 'open');
+$openQuestions = lecture_questions($pdo, $lectureId, 'open');   // at most QUESTION_LIST_LIMIT (D4)
 $askedAny = array_sum($counts) > 0;
+$moreThanListed = $counts['open'] > count($openQuestions);
+$noQuestionsText = $askedAny ? 'No unanswered questions.' : 'No questions were asked.';
 
-// Times (Phase 6 D5): the server's clock.
+// The view only prints these (CODE-6-2).
+$topicRows = array_map(static fn(array $t): array => $t + ['voted' => $t['total_votes'] > 0], $topics);
+$questionRows = array_map(static fn(array $q): array => $q + [
+    'upvotes_spoken' => $q['upvotes'] . ($q['upvotes'] === 1 ? ' upvote' : ' upvotes'),
+], $openQuestions);
+
+// Times (Phase 6 D5): the server's clock. The duration is in whole minutes, rounded down
+// (10:00:00 to 10:52:59 is 52 min; CODE-6-7).
 $interim = $lecture['status'] !== 'ended' || $lecture['ended_at'] === null;
 $started = new DateTimeImmutable((string) $lecture['created_at']);
 if ($interim) {
@@ -43,7 +51,8 @@ $votersText = $voters . ($voters === 1 ? ' voter' : ' voters');
 
 $rootPath = '../';
 $pageTitle = 'Summary';
-$meta = ['title' => 'Summary: ' . mb_strimwidth((string) $lecture['title'], 0, 40, '…', 'UTF-8'), 'robots' => 'noindex,nofollow'];
+// "Summary: " (9) + 38 + " | PulseClass" (13) = 60, the SEO-1 limit (QA-6-1).
+$meta = ['title' => 'Summary: ' . mb_strimwidth((string) $lecture['title'], 0, 38, '…', 'UTF-8'), 'robots' => 'noindex,nofollow'];
 $pageScripts = ['summary.js'];
 $showAnonymityNote = false;
 
@@ -51,6 +60,12 @@ $showAnonymityNote = false;
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="container-xxl py-4 pc-summary">
+<?php /* A layout table for print only (Phase 6 UI-6-1): its empty tfoot repeats at the foot
+         of every printed page and reserves the space the fixed print footer sits in, so the
+         footer never covers content. On screen it is display: block (style.css). */ ?>
+<table class="pc-print-frame" role="presentation">
+<tfoot><tr><td><div class="pc-print-footer-space"></div></td></tr></tfoot>
+<tbody><tr><td>
     <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-2">
         <h1 class="mb-0 text-break" dir="auto"><?= e($lecture['title']) ?></h1>
         <button type="button" class="btn btn-outline-primary d-print-none" id="pc-print">Print</button>
@@ -78,7 +93,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($reteach === []): ?>
         <p class="text-body-secondary mb-0">No topic has votes yet.</p>
 <?php else: ?>
-        <ol class="pc-reteach mb-0">
+        <ol class="pc-reteach mb-0" role="list">
 <?php foreach ($reteach as $topic): ?>
             <li>
                 <span class="pc-reteach-name text-break" dir="auto"><?= e($topic['topic_name']) ?></span>
@@ -97,24 +112,23 @@ require __DIR__ . '/../includes/header.php';
                 <thead>
                     <tr>
                         <th scope="col">Topic</th>
-                        <th scope="col" class="text-end text-nowrap">Got it</th>
-                        <th scope="col" class="text-end text-nowrap">Confused</th>
-                        <th scope="col" class="text-end text-nowrap">Lost</th>
-                        <th scope="col" class="text-end text-nowrap">Votes</th>
+                        <th scope="col" class="text-end text-nowrap pc-col-count">Got it</th>
+                        <th scope="col" class="text-end text-nowrap pc-col-count">Confused</th>
+                        <th scope="col" class="text-end text-nowrap pc-col-count">Lost</th>
+                        <th scope="col" class="text-end text-nowrap pc-col-count">Votes</th>
                         <th scope="col" class="text-end text-nowrap">Score</th>
                         <th scope="col">Band</th>
                     </tr>
                 </thead>
                 <tbody>
-<?php foreach ($topics as $topic): ?>
-<?php $b = $topic['breakdown']; $voted = $topic['total_votes'] > 0; ?>
+<?php foreach ($topicRows as $topic): ?>
                     <tr>
-                        <th scope="row" class="text-break" dir="auto"><?= e($topic['topic_name']) ?></th>
-                        <td class="text-end pc-num"><?= $voted ? $b['understood'] : '–' ?></td>
-                        <td class="text-end pc-num"><?= $voted ? $b['confused'] : '–' ?></td>
-                        <td class="text-end pc-num"><?= $voted ? $b['lost'] : '–' ?></td>
-                        <td class="text-end pc-num"><?= $topic['total_votes'] ?></td>
-                        <td class="text-end pc-num fw-bold"><?= $voted ? $topic['score'] : '–' ?></td>
+                        <th scope="row" dir="auto"><?= e($topic['topic_name']) ?></th>
+                        <td class="text-end pc-num pc-col-count"><?= $topic['voted'] ? $topic['breakdown']['understood'] : '–' ?></td>
+                        <td class="text-end pc-num pc-col-count"><?= $topic['voted'] ? $topic['breakdown']['confused'] : '–' ?></td>
+                        <td class="text-end pc-num pc-col-count"><?= $topic['voted'] ? $topic['breakdown']['lost'] : '–' ?></td>
+                        <td class="text-end pc-num pc-col-count"><?= $topic['total_votes'] ?></td>
+                        <td class="text-end pc-num fw-bold"><?= $topic['voted'] ? $topic['score'] : '–' ?></td>
                         <td><span class="pc-band text-nowrap" data-band="<?= e($topic['band']) ?>"><span class="pc-band-chip" aria-hidden="true"></span><?= e(BAND_WORDS[$topic['band']]) ?></span></td>
                     </tr>
 <?php endforeach; ?>
@@ -129,15 +143,16 @@ require __DIR__ . '/../includes/header.php';
             <p class="text-body-secondary mb-0">Answered <?= $counts['answered'] ?>. Hidden <?= $counts['hidden'] ?>.</p>
         </div>
 <?php if ($openQuestions === []): ?>
-        <p class="text-body-secondary mb-0"><?= $askedAny ? 'No unanswered questions.' : 'No questions were asked.' ?></p>
+        <p class="text-body-secondary mb-0"><?= e($noQuestionsText) ?></p>
 <?php else: ?>
-<?php if ($counts['open'] > SUMMARY_QUESTION_LIMIT): ?>
-        <p class="text-body-secondary">Showing the <?= SUMMARY_QUESTION_LIMIT ?> most upvoted.</p>
+<?php if ($moreThanListed): ?>
+        <p class="text-body-secondary">Showing the <?= QUESTION_LIST_LIMIT ?> most upvoted.</p>
 <?php endif; ?>
         <ul class="list-group list-group-flush pc-summary-questions" aria-labelledby="questions-heading">
-<?php foreach ($openQuestions as $question): ?>
+<?php foreach ($questionRows as $question): ?>
+<?php /* The same count-first item as the live queue (live.js makeAnswered(), design.md §7.7). */ ?>
             <li class="list-group-item px-0 pc-live-question">
-                <span class="pc-live-question-votes pc-num"><span aria-hidden="true">▲ <?= $question['upvotes'] ?></span><span class="visually-hidden"><?= $question['upvotes'] ?> <?= $question['upvotes'] === 1 ? 'upvote' : 'upvotes' ?></span></span>
+                <span class="pc-live-question-votes pc-num"><span aria-hidden="true">▲ <?= $question['upvotes'] ?></span><span class="visually-hidden"><?= e($question['upvotes_spoken']) ?></span></span>
                 <p class="pc-question-text mb-0" dir="auto"><?= e($question['question_text']) ?></p>
             </li>
 <?php endforeach; ?>
@@ -145,6 +160,8 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
     </section>
 
+</td></tr></tbody>
+</table>
     <p class="pc-print-footer" aria-hidden="true"><?= e($lecture['title']) ?>. Code <?= e($lecture['lecture_code']) ?>.</p>
 </div>
 <?php

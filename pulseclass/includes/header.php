@@ -16,6 +16,9 @@
  *   $headerContainer string container class for the header row (default 'container-xxl')
  *   $instructor  ?array  the logged-in instructor (from require_login()); when set, the
  *                        header shows the instructor navbar with the name and Log out
+ *   $showEndLecture bool  the live page: an End lecture button in the navbar opens the
+ *                        End modal (includes/end_modal.php), so it costs the map no height
+ *                        (design.md §6.3; Phase 6 UI-6-2)
  * All are optional. Requires e() from includes/functions.php (loaded by init.php)
  * and, when $instructor is set, csrf_field() from includes/auth.php.
  */
@@ -68,6 +71,9 @@ foreach ($bodyData as $dataKey => $dataValue) {
     <nav class="<?= e($headerContainer) ?> py-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-2" aria-label="Instructor">
         <a class="pc-wordmark" href="<?= e($rootPath . 'instructor/dashboard.php') ?>">PulseClass</a>
         <div class="d-flex flex-wrap align-items-center justify-content-end column-gap-3 row-gap-2 ms-auto">
+<?php if (!empty($showEndLecture)): ?>
+            <button type="button" class="btn btn-outline-danger" id="pc-end-open" data-bs-toggle="modal" data-bs-target="#pc-end-modal">End lecture</button>
+<?php endif; ?>
             <span class="text-body-secondary text-break"><?= e($instructor['name'] ?? '') ?></span>
             <form method="post" action="<?= e($rootPath . 'instructor/logout.php') ?>" class="m-0">
                 <?= csrf_field() ?>

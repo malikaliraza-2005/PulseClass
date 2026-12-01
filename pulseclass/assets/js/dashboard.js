@@ -25,7 +25,7 @@
     }
   });
 
-  // §7.11: Keep running is focused by default.
+  // §7.11: Keep running is focused by default (live.js has the same handler for its modal).
   modal.addEventListener('shown.bs.modal', function () {
     const keep = modal.querySelector('[data-pc-modal-focus]');
     if (keep !== null) {

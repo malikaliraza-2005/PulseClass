@@ -18,7 +18,7 @@ $endLectureTitle = isset($endLectureTitle) ? (string) $endLectureTitle : '';
             <input type="hidden" name="lecture_id" id="pc-end-lecture" value="<?= $endLectureId === null ? '' : e((string) $endLectureId) ?>">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="pc-end-title">End this lecture?</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close pc-close-44" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <p class="fw-semibold mb-2 text-break" id="pc-end-name" dir="auto"<?= $endLectureTitle === '' ? ' hidden' : '' ?>><?= e($endLectureTitle) ?></p>

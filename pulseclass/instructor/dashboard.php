@@ -32,6 +32,8 @@ foreach ($stmt->fetchAll() as $row) {
     ];
 }
 
+$hasActive = in_array(true, array_column($lectures, 'active'), true);   // the End modal is needed
+
 $rootPath = '../';
 $pageTitle = 'Your lectures';
 $meta = ['title' => $pageTitle, 'robots' => 'noindex,nofollow'];
@@ -81,7 +83,7 @@ require __DIR__ . '/../includes/header.php';
                         </td>
                         <td class="d-none d-md-table-cell"><time datetime="<?= e($lecture['created_iso']) ?>"><?= e($lecture['created_text']) ?></time></td>
                         <td>
-                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                            <div class="d-flex flex-wrap flex-lg-nowrap justify-content-end gap-2">
 <?php if ($lecture['active']): ?>
                                 <a class="btn btn-sm btn-outline-primary text-nowrap" href="live.php?lecture_id=<?= e((string) $lecture['id']) ?>">Open live<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
 <?php endif; ?>
@@ -98,7 +100,7 @@ require __DIR__ . '/../includes/header.php';
             </table>
         </div>
     </div>
-<?php if (in_array(true, array_column($lectures, 'active'), true)): ?>
+<?php if ($hasActive): ?>
 <?php require __DIR__ . '/../includes/end_modal.php'; ?>
 <?php endif; ?>
 <?php endif; ?>

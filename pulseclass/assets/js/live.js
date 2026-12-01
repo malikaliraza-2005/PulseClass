@@ -547,7 +547,7 @@
     }
   }
 
-  // §7.11: the End modal opens with focus on Keep running.
+  // §7.11: the End modal opens with focus on Keep running (dashboard.js has the same handler).
   const endModal = document.getElementById('pc-end-modal');
   if (endModal !== null) {
     endModal.addEventListener('shown.bs.modal', function () {

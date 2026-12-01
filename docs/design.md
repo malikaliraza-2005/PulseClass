@@ -397,7 +397,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
        col-lg-8                                               col-lg-4
 ```
 
-- **Height budget (Phase 4, UI-4-1).** Six topic rows plus the header must fit a 1366×768 projector with the join info showing. Measured: with topic names up to 40 characters the sixth row ends at 722 px, and with one 64-character name at 744 px. Names over 40 characters use step 1 instead of step 2 from `lg`, and are never truncated. Six names near the 100-character maximum do not fit at 1366×768 (they fit at 1920×1080). The "Waiting for votes" note sits in the title row, so it takes no height. Rows use `.3rem` padding and `.15rem` gaps. Anything that adds height to the live page must re-check this budget (§14).
+- **Height budget (Phase 4, UI-4-1).** Six topic rows plus the header must fit a 1366×768 projector with the join info showing. Measured: with topic names up to 40 characters the sixth row ends at 722 px, and with one 64-character name at 744 px. Names over 40 characters use step 1 instead of step 2 from `lg`, and are never truncated. Six names near the 100-character maximum do not fit at 1366×768 (they fit at 1920×1080). The "Waiting for votes" note sits in the title row, so it takes no height. Rows use `.3rem` padding and `.15rem` gaps. The budget also needs a one-line lecture title (about 55 characters at 1366: a 45-character title ends the sixth row at 754 px, a 73-character title wraps and ends it at 786 px). **End lecture** sits in the header navbar, beside the instructor's name and Log out, so it takes no height from the map (Phase 6 UI-6-2). Anything that adds height to the live page must re-check this budget (§14).
 - **Row anatomy:**
   - Line 1: the topic name (step 2 from `lg`) on the left, then the band label (§7.8: chip plus word, step 1, 600), then the score numeral (step 3 from `lg`, 700, tabular, right-aligned, at least `3ch`). Below `md` the band label drops under the name.
   - Line 2: the Bootstrap `progress` bar, 20 px tall on `lg` (a thick marker stroke), always the full row width, so equal scores draw equal bars (UI-4-2).
@@ -448,9 +448,9 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 │ 1. Password Hashing           0   Needs attention          │ numbered: it IS a ranking
 │ 2. SQL Injection Prevention  32   Needs attention          │
 │                                                            │
-│ All topics            Got it  Confused  Lost  Votes  Score │ table
+│ All topics      Got it  Confused  Lost  Votes  Score  Band │ table
 │ …                                                          │
-│ Session Handling          –       –      –      0   No votes yet
+│ Session Handling    –       –      –      0      –  No votes yet
 │                                                            │
 │ Unanswered questions (3)        Answered 5. Hidden 1.      │
 │ ▲7 What is the difference between PDO prepare and query?   │
@@ -463,10 +463,11 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
   - Every colour is printed as black, and each band word is kept.
   - Tables use `break-inside: avoid` and repeat their header row with `thead { display: table-header-group }`.
   - The page footer carries the lecture title and code.
-- **Interim state:** if the lecture is still active, an `alert-warning` at the top reads "Interim results. The lecture is still running." The header line reads "Started 10:00, still running" instead of a time range (Phase 6 D3).
-- **Times (Phase 6 D5):** the server's clock, "30 Nov 2026, 10:00–10:52 (52 min)"; when the end is on another day, both dates; "less than a minute" under one minute.
+- **Interim state:** if the lecture is still active, an `alert-warning` at the top reads "Interim results. The lecture is still running." The header line reads "Started 30 Nov 2026, 10:00, still running" instead of a time range (Phase 6 D3; the date is kept, CODE-6-3).
+- **Times (Phase 6 D5):** the server's clock, "30 Nov 2026, 10:00–10:52 (52 min)"; when the end is on another day, both dates; "less than a minute" under one minute. Minutes are whole minutes rounded down (CODE-6-7).
+- **Layout (Phase 6 review):** "Re-teach first" puts number, name, score and band in columns, so the scores line up (UI-6-4). On a phone the All topics table shows Topic, Score and Band; the four counts appear from `md` and always in print (UI-6-3). The band word on the summary is body size; step 1 is for the live map only (UI-6-5).
 - **Questions (Phase 6 D4):** at most the 50 most upvoted open questions; the heading count is the real total, and above 50 a note reads "Showing the 50 most upvoted."
-- **Print footer (Phase 6 D6):** a print-only block with the title and code, `position: fixed; bottom: 0`, so it repeats on each page.
+- **Print footer (Phase 6 D6):** a print-only block with the title and code, `position: fixed; bottom: 0`, so it repeats on each page. Its space is reserved by a layout table whose empty `tfoot` repeats at the foot of every page, so it never covers content (UI-6-1). One line, cut with an ellipsis, at 10 pt (UI-6-8).
 
 ### 6.7 `login.php`, `register.php`
 - These are a narrow left-aligned form column with plain labels above the inputs. The password field has a **Show** toggle button: its label stays "Show", and `aria-pressed` plus the filled (`.active`) style show the state.
@@ -487,7 +488,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 | 7.5 | **PIN input** | `form-control pc-pin-input` | See §6.1. |
 | 7.6 | **Question item** (student) | `list-group-item` | Text (`textContent`, 65ch), then the time in muted text, then the upvote button `btn btn-outline-primary` (min 44×44) reading "▲ 7" with `aria-label` "Upvote. 7 votes". After an upvote it is disabled, shows "▲ 8", and its `aria-label` becomes "Upvoted. 8 votes". "Disabled" is `aria-disabled="true"` plus `.disabled` (tray fill, muted text), so a focused button keeps focus (UI-4-3). The upvoted state comes from the server on every poll and reload (Phase 5 D1). In the ended state the buttons become plain counts. |
 | 7.7 | **Question item** (instructor) | `list-group-item` | The upvote count is shown first, large: it is the ranking key. Then the text. Then **Mark answered** (`btn-sm btn-outline-primary`) and **Hide** (`btn-sm btn-link text-danger`), each at least 44 px tall on touch. While a request is pending, the item gets reduced opacity and its buttons are `aria-disabled` (focus stays, UI-4-3). Each button is described by its question's text (`aria-describedby`). On success the item leaves the open list at once and focus moves to the Questions heading (§9.2); an answered item goes to the top of "Answered (n)", which is hidden while it is empty and lists count and text only. |
-| 7.8 | **Band label** | `pc-band` | A 10×10 square chip in the band colour plus the band word in ink. It appears in the live row, the summary and the print view. |
+| 7.8 | **Band label** | `pc-band` | A 10×10 square chip in the band colour plus the band word in ink. It appears in the live row and the summary; in print the chip is hidden and the band word carries the meaning (UI-6-9). |
 | 7.9 | **Status line** | `pc-status` with `role="status"` | "Updated 10:42:05", or "Reconnecting…" in red. Its `aria-live` is polite so it isn't noisy: it announces only connection changes, not every tick (the timestamp is updated in an `aria-hidden` span). |
 | 7.10 | **Toasts** | Bootstrap toast in one `aria-live="polite"` container, bottom-right on every width, so toasts never cover the header status line or End lecture. The container sits after the footer, so keyboard users reach it by tabbing forward | Auto-hide after 4 s for success and 6 s for errors. Show at most 3: the oldest is hidden (never disposed mid-animation) and removed once hidden. |
 | 7.11 | **End-lecture modal** | Bootstrap modal | Title "End this lecture?" Body: the lecture's title on its own line (semibold, so the instructor sees which lecture ends; on the dashboard `dashboard.js` sets it from the clicked row), then "Students won't be able to vote or ask questions after this. You can still view the summary." Buttons: **Keep running** (secondary, focused by default when the modal opens) and **End lecture** (`btn-danger`). One partial, `includes/end_modal.php`, serves the live page (**End lecture**, `btn-outline-danger`, in the title row) and the dashboard (**End**, `btn-sm btn-outline-danger`, on active lectures) (Phase 6 D1). |

@@ -13,6 +13,8 @@ const LONG_TOPIC_NAME = 40;
 
 /** Question length in characters (mb_strlen), FR-4.1; matches VARCHAR(200). */
 const QUESTION_MAX_CHARS = 200;
+/** At most this many questions in any list: student feed, live queue, Answered, summary (NFR-4). */
+const QUESTION_LIST_LIMIT = 50;
 /** The question counter turns red from this many characters (FR-4.1 AC1); join.php passes it to JS. */
 const QUESTION_WARN_CHARS = 180;
 
@@ -176,15 +178,17 @@ function lecture_questions(PDO $pdo, int $lectureId, string $status): array
              FROM questions
             WHERE lecture_id = ? AND status = 'answered'
             ORDER BY upvotes DESC, id DESC
-            LIMIT 50",
+            LIMIT ?",
         'open' => "SELECT id AS question_id, question_text, upvotes, created_at
              FROM questions
             WHERE lecture_id = ? AND status = 'open'
             ORDER BY upvotes DESC, created_at ASC, id ASC
-            LIMIT 50",
+            LIMIT ?",
     };
     $stmt = $pdo->prepare($sql);
-    $stmt->execute([$lectureId]);
+    $stmt->bindValue(1, $lectureId, PDO::PARAM_INT);
+    $stmt->bindValue(2, QUESTION_LIST_LIMIT, PDO::PARAM_INT);
+    $stmt->execute();
 
     $questions = [];
     foreach ($stmt->fetchAll() as $row) {

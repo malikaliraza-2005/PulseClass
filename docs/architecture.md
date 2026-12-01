@@ -72,11 +72,12 @@ pulseclass/
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
-│   │                          # the instructor navbar (name + Log out form) when $instructor is set
+│   │                          # the instructor navbar (name + Log out form) when $instructor is set;
+│   │                          # End lecture in that navbar on the live page ($showEndLecture)
 │   ├── lectures.php           # lecture_id_param(), lecture_topics(), collation_duplicates(), find_lecture(),
 │   │                          # topic_stats(), active_voters(), voter_votes(), lecture_questions(),
 │   │                          # voter_upvoted_ids(), question_status_counts();
-│   │                          # LONG_TOPIC_NAME, QUESTION_MAX_CHARS, QUESTION_WARN_CHARS
+│   │                          # LONG_TOPIC_NAME, QUESTION_LIST_LIMIT, QUESTION_MAX_CHARS, QUESTION_WARN_CHARS
 │   ├── end_modal.php          # The End-lecture modal (form to end.php), shared by live.php and dashboard.php
 │   └── footer.php             # Anonymity note (student pages), toast container, Bootstrap bundle,
 │                              # vendor scripts, api.js, page scripts

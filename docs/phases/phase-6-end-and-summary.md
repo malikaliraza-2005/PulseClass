@@ -21,7 +21,7 @@
 | --- | --- |
 | D1 | **End lecture** is on the live page (title row, Phase 4 D4) with its own modal and a fixed `lecture_id`, which needs no JS, and on the dashboard for active lectures, where one shared modal is filled by `dashboard.js`. Both use the §7.11 wording, with **Keep running** focused by default. |
 | D2 | **SEC-4-2 accepted.** A student write racing End can land just after `ended_at`; it cannot be told apart from one just before, and TC-14 (every write after the end gets 410) holds. No lock is added to the student endpoints. |
-| D3 | The interim alert reads "Interim results. The lecture is still running." (design.md §6.6); FR-6.3 AC1 is updated. An interim summary shows "Started 10:00, still running" instead of a duration. |
+| D3 | The interim alert reads "Interim results. The lecture is still running." (design.md §6.6); FR-6.3 AC1 is updated. An interim summary shows "Started 30 Nov 2026, 10:00, still running" instead of a duration. |
 | D4 | The summary lists the 50 most upvoted open questions (as elsewhere, Q10). The heading shows the real total, "Unanswered questions (n)", with "Answered 5. Hidden 1."; above 50 a note reads "Showing the 50 most upvoted." |
 | D5 | Times are the server's: "30 Nov 2026, 10:00–10:52 (52 min)"; both dates when the end is on another day; "less than a minute" under one minute. |
 | D6 | The print footer (title and code) is a print-only block with `position: fixed; bottom: 0`, so Chrome repeats it on every page. |
@@ -41,6 +41,15 @@
 ## Build notes (2026-12-01)
 - Built: `instructor/end.php` (POST, login, CSRF, owner, conditional update, redirect; GET goes to the dashboard, D7), `instructor/summary.php` (header line, interim alert, overall, Re-teach first, All topics, Unanswered questions with counts, print footer), `includes/end_modal.php`, `assets/js/dashboard.js`, `assets/js/summary.js`; `overall_score()` and `reteach_topics()` in `functions.php` (the overall score is `compute_score()` of the summed counts), `question_status_counts()` in `lectures.php`; End buttons on the live page and dashboard; the summary and print CSS (`.pc-band[data-band]` colours, CSS-5 `@media print`, `@page` A4).
 - Lead checks: PHP unit checks (overall 58, re-teach 47:0 then 46:32, the 0/2/0 vs 1/0/1 tie, null with no votes); 43/43 server checks (interim and ended summaries, TC-16 numbers, escaping of title and question text, hidden questions absent, counts, access 403/302/404, GET end to the dashboard, bad or missing CSRF 403, another instructor 403, ending twice keeps `ended_at`, TC-14 vote/upvote/question replays 410, TC-04 step 3, the live page of an ended lecture goes to the summary, no End for ended lectures); browser: the dashboard modal names the clicked lecture and focuses Keep running, focus returns to the End button on close; TC-14 through the live modal: redirected to the summary, the open student page showed the ended state after 1.8 s; print media: no header or Print button, all text black, chips hidden, band words kept, print footer shown; the A4 PDF checked by eye; no JS errors.
+
+## Review round (2026-12-01, after `5d8840b`)
+| Review | Result |
+| --- | --- |
+| Security ([report](../reviews/security-phase-6.md)) | 0 findings. Note: the summary `<title>` could reach 62 characters: fixed with QA-6-1. |
+| QA ([report](../reviews/qa-phase-6.md)) | 22 pass, 1 fail. QA-6-1 (Low, summary title 62 characters, SEO-1): fixed, the lecture title is cut at 38. QA-6-2 (Info, interim wording): the docs now match the code. |
+| Code ([report](../reviews/code-phase-6.md)) | 2 Low, 5 Info. Fixed: CODE-6-1 (one `QUESTION_LIST_LIMIT` drives every list query, bound as a parameter, and the summary note), CODE-6-2 (logic moved above the view marker), CODE-6-3 (docs), CODE-6-4 (cross-reference comments), CODE-6-5 (with UI-6-1), CODE-6-7 (documented). Accepted: CODE-6-6 (two states the UI cannot reach). |
+| UI ([report](../reviews/ui-phase-6.md)) | 2 Medium, 7 Low, all fixed: UI-6-1 (the print footer's space is reserved by a repeating `tfoot`), UI-6-2 (End lecture moved to the header navbar: no height taken from the map; 754 px at 1366×768 with a 45-character title), UI-6-3 (phone table), UI-6-4 (re-teach columns), UI-6-5 (band word size), UI-6-6 (44 px close), UI-6-7 (dashboard actions on one line from `lg`), UI-6-8 (10 pt footer), UI-6-9 (docs). |
+| Lead re-test | Server: Phase 6 43/43, Phase 5 API 36/29/25. Browser: TC-14 through the live and dashboard modals (student ended after 1.97 s), print media checks, a 4-page A4 PDF with the footer on every page and no overlap; the six-row fit 754 px; summary at 360 shows Topic, Score, Band with no horizontal scroll; band word 16 px; re-teach scores aligned; title 60 characters; dashboard rows 61 px; close 44×44; End in the header; no JS errors. |
 
 ## File ownership in this phase
 
