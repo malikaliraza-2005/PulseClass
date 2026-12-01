@@ -4,6 +4,8 @@
  *   data-poll-ms (2.5 s, Phase 4 D1) and renders what PHP computed: score, band,
  *   bar, breakdown strip and counts (FR-5.2, FR-5.3), voters (FR-5.4) and the status line.
  *   JS never computes a score or a band.
+ * - The question queue (FR-6.1) from the same poll, in the server's order, text set with
+ *   textContent only (SEC-6). It does not re-order under the pointer or focus (§9.3).
  */
 (function () {
   'use strict';
@@ -172,9 +174,117 @@
     row.querySelector('.pc-counts').textContent = countsText(topic.breakdown, total);
   }
 
+  // ----- Question queue (FR-6.1; design.md §7.7, §9.2, §9.3) -----
+  const qList = document.getElementById('pc-question-list');
+  const qLoading = document.getElementById('pc-questions-loading');
+  const qEmpty = document.getElementById('pc-questions-empty');
+  const qCount = document.getElementById('pc-question-count');
+  const qHeading = document.getElementById('questions-heading');
+  const qItems = {};   // question_id -> <li>
+  let pointerInList = false;
+
+  if (qList !== null) {
+    qList.addEventListener('mouseenter', function () { pointerInList = true; });
+    qList.addEventListener('mouseleave', function () { pointerInList = false; });
+  }
+
+  // "▲ 7" on screen; "7 upvotes" for screen readers (an aria-label on a span is not reliable).
+  function setUpvoteCount(el, n) {
+    if (el.getAttribute('data-count') === String(n)) {
+      return;   // unchanged: touch nothing
+    }
+    el.setAttribute('data-count', String(n));
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+    const shown = document.createElement('span');
+    shown.setAttribute('aria-hidden', 'true');
+    shown.textContent = '▲ ' + n;
+    const spoken = document.createElement('span');
+    spoken.className = 'visually-hidden';
+    spoken.textContent = n + (n === 1 ? ' upvote' : ' upvotes');
+    el.appendChild(shown);
+    el.appendChild(spoken);
+  }
+
+  function makeQuestion(id) {
+    const li = document.createElement('li');
+    li.className = 'list-group-item px-0 pc-live-question';
+    li.setAttribute('data-question-id', String(id));
+
+    const votes = document.createElement('span');
+    votes.className = 'pc-live-question-votes pc-num';
+
+    const body = document.createElement('div');
+    const text = document.createElement('p');
+    text.className = 'pc-question-text mb-0';
+    body.appendChild(text);
+
+    li.appendChild(votes);
+    li.appendChild(body);
+    return li;
+  }
+
+  function fillQuestion(li, q) {
+    setUpvoteCount(li.querySelector('.pc-live-question-votes'), q.upvotes);
+    li.querySelector('.pc-question-text').textContent = q.question_text;   // SEC-6: text only
+  }
+
+  function renderQuestions(questions) {
+    if (qList === null) {
+      return;
+    }
+    const active = document.activeElement;
+    const focusInList = active !== null && qList.contains(active);
+    // §9.3: while the pointer is over the list or focus is in it, only update in place;
+    // new, gone and re-ordered items wait for the next poll after that.
+    const frozen = pointerInList || focusInList;
+    const seen = {};
+
+    questions.forEach(function (q, index) {
+      const id = q.question_id;
+      seen[id] = true;
+      let li = qItems[id];
+      if (li) {
+        fillQuestion(li, q);
+      } else if (!frozen) {
+        li = makeQuestion(id);
+        qItems[id] = li;
+        fillQuestion(li, q);
+      }
+      if (!frozen && qList.children[index] !== li) {
+        qList.insertBefore(li, qList.children[index] || null);
+      }
+    });
+
+    if (!frozen) {
+      Object.keys(qItems).forEach(function (id) {
+        if (!seen[id]) {
+          qItems[id].remove();
+          delete qItems[id];
+        }
+      });
+    }
+    // §9.2: a re-render never leaves focus behind.
+    if (focusInList && !active.isConnected && qHeading !== null) {
+      qHeading.focus();
+    }
+
+    if (qLoading !== null) {
+      qLoading.hidden = true;
+    }
+    if (qEmpty !== null) {
+      qEmpty.hidden = qList.children.length > 0;
+    }
+    if (qCount !== null) {
+      qCount.textContent = '(' + questions.length + ')';
+    }
+  }
+
   function render(data) {
     const topics = Array.isArray(data.topics) ? data.topics : [];
     topics.forEach(renderTopic);
+    renderQuestions(Array.isArray(data.questions) ? data.questions : []);
 
     const voters = document.getElementById('pc-voters-count');
     if (voters !== null) {

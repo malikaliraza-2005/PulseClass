@@ -407,6 +407,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 - **"Hide join info"** collapses the right-column join panel to a single line ("Join with code K7QM3X" plus a **Show join info** button) once most students are in. That gives the map more room on the projector. It is a plain Bootstrap `collapse`; its state is not persisted.
 - **The status line** "Updated 10:42:05" sits in the header. On a failed poll it becomes "Reconnecting…" in `--pc-attention` and stays until a poll succeeds. The single toast is still shown (FR-5.1 AC3).
 - **Below `lg`** (a laptop screen not on the projector, or a tablet), the columns stack: the join panel collapses to its one-line form at the top, then the map, then the questions.
+- **Layout (Phase 5).** `.pc-live-grid` is a CSS grid whose DOM order (join, map, questions) is the stacked order. From `lg` the map is the left column (the same width as `col-lg-8` with a `g-4` gutter, so the six-row budget is unchanged) and spans both rows, while join and questions stack on the right (Phase 5 D7). The questions panel never adds height to the map column.
 
 ### 6.4 `instructor/dashboard.php`
 
@@ -530,7 +531,10 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Question placeholder | "Ask the instructor anything about today's topics" |
 | Question button / toast | "Post" / "Question posted" |
 | Upvote (accessible name) | "Upvote. 7 votes" / "Upvoted. 8 votes" |
-| Throttle | "Please wait 30 seconds between questions." (fixed by FR-4.2) |
+| Throttle | "Please wait 30 seconds between questions." (fixed by FR-4.2), as a toast; the typed text stays |
+| Question errors | Empty: "Enter a question." (inline). 400: "Enter a question of 1 to 200 characters." (inline). Other: toast "Your question didn't go through. Try again." |
+| Question tabs (student) | "Topics" / "Questions" plus a count badge, in the sticky bar under the code line |
+| Question counts | "▲ 7" on screen; "7 upvotes" ("1 upvote") for screen readers |
 | Ended (student) | "This session has ended. Thanks for taking part." |
 | Create button | "Create lecture" (and the dashboard button reads "New lecture") |
 | Live status | "Updated 10:42:05" / "Reconnecting…" |

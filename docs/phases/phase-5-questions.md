@@ -39,6 +39,10 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 | P5a-2 | Student question form, `n/200` counter, 5 s poll, feed with `textContent`, empty and ended states, tab count. Instructor queue in `live.js`. | Frontend Developer | ∥ A | `student.js`, `live.js`, `style.css` |
 | P5a-3 | QA: TC-09, TC-10, TC-11. Security: every rendering path for question text (SEC-6). | QA Tester, Security Reviewer | ∥ B → A | `docs/reviews/{qa,security}-phase-5.md` |
 
+### 5a build notes (2026-12-01)
+- Built: `api/submit_question.php`, `api/get_questions.php` (with `upvoted`, D1), `voter_upvoted_ids()` and `QUESTION_MAX_CHARS` in `includes/lectures.php`; the Topics / Questions tabs, form, counter and feed in `join.php` and `student.js`; the read-only questions panel in `live.php` and `live.js`, on a new `.pc-live-grid` layout.
+- Lead checks: 36/36 API checks (TC-09 including emoji and 201 characters, TC-10, TC-11, the check order, cross-lecture, ended, no token in any response or page); browser smoke at 360, 800, 1366 and 1920 (literal `<img>` text, tab targets below the sticky bar, counter red at 180, post and 429 flows, no JS errors); six-row budget re-measured over the LAN address: 754 px at 1366×768, bar width 820 px, as in Phase 4.
+
 ## 5b: Upvote (S6)
 
 | ID | Task | Agent | Group | Files |

@@ -4,8 +4,9 @@
  * Looks the lecture up by code, gives this browser an anonymous voter token (kept
  * only in the session, never sent to the browser: SEC-7, ADR-0002) and shows the topics.
  * Each topic has the three vote buttons (FR-3.1), pressed from this browser's own votes
- * on the server (Phase 4 D2); student.js sends votes. Questions and the tab bar arrive in
- * Phase 5 (Phase 3 D3).
+ * on the server (Phase 4 D2); student.js sends votes. Below the topics, the Questions
+ * section (FR-4.1 to FR-4.3): the form is server-rendered, the feed is filled by student.js
+ * from get_questions every 5 s. The sticky bar holds the Topics / Questions tabs (§6.2).
  */
 require __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/auth.php';
@@ -50,10 +51,13 @@ $rootPath = '';
 $pageTitle = mb_strimwidth((string) $lecture['title'], 0, 45, '…', 'UTF-8');
 $meta = ['title' => $pageTitle, 'robots' => 'noindex,nofollow'];
 $pageScripts = ['student.js'];
+// The question feed poll (FR-4.3 AC1), read by student.js, never hard-coded there.
+const QUESTION_POLL_MS = 5000;
 $bodyData = [
     'lecture-id'   => $lectureId,
     'lecture-code' => (string) $lecture['lecture_code'],
     'join-url'     => 'join.php?code=' . rawurlencode((string) $lecture['lecture_code']),   // the Rejoin link
+    'poll-ms'      => QUESTION_POLL_MS,
 ];
 
 /* ---- view ---- */
@@ -61,14 +65,22 @@ require __DIR__ . '/includes/header.php';
 ?>
 <div class="pc-student-bar">
     <div class="container-xxl py-2">
-        <p class="pc-width-student text-body-secondary mb-0">You're anonymous. Code <span class="pc-font-pin"><?= e($lecture['lecture_code']) ?></span></p>
+        <div class="pc-width-student">
+            <p class="text-body-secondary mb-1">You're anonymous. Code <span class="pc-font-pin"><?= e($lecture['lecture_code']) ?></span></p>
+            <nav aria-label="Sections" id="pc-tabs">
+                <ul class="nav nav-pills pc-tabs">
+                    <li class="nav-item"><a class="nav-link" href="#pc-topics">Topics</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#pc-questions">Questions <span class="badge rounded-pill pc-num pc-count-badge ms-1" id="pc-question-tab-count" hidden></span></a></li>
+                </ul>
+            </nav>
+        </div>
     </div>
 </div>
 <div class="container-xxl py-4">
     <div class="pc-width-student">
         <h1 class="pc-fs-2 mb-4 text-break"><?= e($lecture['title']) ?></h1>
         <div class="alert alert-secondary" role="status" id="pc-ended" hidden>This session has ended. Thanks for taking part.</div>
-        <div id="pc-topics">
+        <div id="pc-topics" tabindex="-1">
         <h2 class="visually-hidden">Topics</h2>
         <ol class="list-unstyled mb-0">
 <?php foreach ($topics as $topic): ?>
@@ -87,6 +99,24 @@ require __DIR__ . '/includes/header.php';
 <?php endforeach; ?>
         </ol>
         </div>
+
+        <section class="mt-5" id="pc-questions" aria-labelledby="questions-heading">
+            <h2 class="pc-fs-2 mb-3" id="questions-heading" tabindex="-1">Questions</h2>
+            <form id="pc-question-form" class="mb-4" novalidate>
+                <label for="question-text" class="visually-hidden">Your question</label>
+                <textarea class="form-control" id="question-text" name="question_text" rows="3"
+                          maxlength="<?= QUESTION_MAX_CHARS ?>" placeholder="Ask the instructor anything about today's topics"
+                          aria-describedby="question-count question-feedback"></textarea>
+                <div id="question-feedback" class="invalid-feedback"></div>
+                <div class="d-flex align-items-center justify-content-between gap-3 mt-2">
+                    <p class="pc-num text-body-secondary mb-0" id="question-count">0/<?= QUESTION_MAX_CHARS ?></p>
+                    <button type="submit" class="btn btn-primary" id="question-post">Post</button>
+                </div>
+            </form>
+            <p class="text-body-secondary" id="pc-questions-loading"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading questions…</p>
+            <p class="text-body-secondary" id="pc-questions-empty" hidden>No questions yet. Be the first to ask.</p>
+            <ul class="list-group pc-question-list" id="pc-question-list" aria-labelledby="questions-heading"></ul>
+        </section>
     </div>
 </div>
 <?php

@@ -4,7 +4,8 @@
  * The join panel (PIN, URL, QR, localhost warning, Hide join info) and the Confusion Map:
  * topic rows rendered in a neutral state, then filled by live.js from get_live_stats
  * every 2.5 s (FR-5.1; Phase 4 D1). The status line and "Voters: N" sit by the title
- * (Phase 4 D4). The questions panel arrives in Phase 5 and End lecture in Phase 6.
+ * (Phase 4 D4). Under the join panel, the questions panel (FR-6.1; Phase 5 D7), filled from
+ * the same poll. End lecture arrives in Phase 6.
  */
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -59,8 +60,10 @@ require __DIR__ . '/../includes/header.php';
     <div class="alert alert-warning" role="alert">Phones can't reach localhost. Open this page using your laptop's network address, for example http://192.168.1.20/pulseclass/.</div>
 <?php endif; ?>
 
-    <div class="row g-4">
-        <div class="col-lg-4 order-lg-2">
+    <!-- DOM order join, map, questions = the order below lg (§6.3); from lg the map is the left
+         column and join and questions stack on the right (.pc-live-grid). -->
+    <div class="pc-live-grid">
+        <div class="pc-live-join">
             <section class="card pc-join-panel" aria-labelledby="join-heading">
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -78,7 +81,7 @@ require __DIR__ . '/../includes/header.php';
             </section>
         </div>
 
-        <div class="col-lg-8 order-lg-1">
+        <div class="pc-live-map">
             <h2 class="visually-hidden">Topics</h2>
             <ol class="list-unstyled mb-0 pc-topic-list">
 <?php foreach ($topics as $topic): ?>
@@ -103,6 +106,17 @@ require __DIR__ . '/../includes/header.php';
                 </li>
 <?php endforeach; ?>
             </ol>
+        </div>
+
+        <div class="pc-live-questions">
+            <section class="card pc-question-panel" aria-labelledby="questions-heading">
+                <div class="card-body">
+                    <h2 class="h5 mb-3" id="questions-heading" tabindex="-1">Questions <span class="pc-num" id="pc-question-count"></span></h2>
+                    <p class="text-body-secondary mb-0" id="pc-questions-loading"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading questions…</p>
+                    <p class="text-body-secondary mb-0" id="pc-questions-empty" hidden>No questions yet.</p>
+                    <ul class="list-group list-group-flush pc-question-list" id="pc-question-list" aria-labelledby="questions-heading"></ul>
+                </div>
+            </section>
         </div>
     </div>
 </div>

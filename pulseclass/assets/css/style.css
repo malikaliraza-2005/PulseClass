@@ -236,7 +236,7 @@ a.pc-wordmark:hover { text-decoration: underline; }
   white-space: nowrap;          /* a PIN never splits across lines (UI-3-1) */
   overflow-wrap: normal;
 }
-/* In the live join panel (col-lg-4 of a full-width page) the PIN follows the panel width:
+/* In the live join panel (the right third of a full-width page) the PIN follows the panel width:
    6 characters + spacing are about 4.3em wide, and the panel is about 30vw. */
 html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 
@@ -276,6 +276,30 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 @media (min-width: 992px)  { .pc-qr { width: 240px; padding: 34px; max-width: calc(100% - 68px); } }
 @media (min-width: 1400px) { .pc-qr { width: 320px; padding: 46px; max-width: calc(100% - 92px); } }   /* projector (UI-3-11) */
 
+
+/* ----- Live page layout (design.md §6.3). The DOM order is join, map, questions, which is the
+   stacked order below lg. From lg the map is the left two thirds and spans both rows; join
+   and questions stack in the right third (Phase 5 D7: the questions never touch the map's
+   six-row height budget). ----- */
+.pc-live-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+@media (min-width: 992px) {
+  .pc-live-grid {
+    /* The same widths as Bootstrap's col-lg-8 / col-lg-4 with a g-4 gutter, which the
+       six-row budget was measured with (UI-4-1). */
+    grid-template-columns: calc(66.6667% - .5rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "map join" "map questions";
+    align-items: start;
+  }
+  .pc-live-join      { grid-area: join; }
+  .pc-live-map       { grid-area: map; }
+  .pc-live-questions { grid-area: questions; }
+}
+
+/* Live questions (design.md §7.7): the upvote count first and large (the ranking key), then
+   the text. Text only, at most 65ch; long strings wrap; line breaks show as spaces (D2). */
+.pc-live-question { display: grid; grid-template-columns: minmax(2.5ch, auto) minmax(0, 1fr); column-gap: .75rem; align-items: baseline; }
+.pc-live-question-votes { font-size: var(--pc-fs-1); font-weight: 700; text-align: right; }
 
 /* ----- Live page: topic rows (design.md §4.4, §6.3, §7.2): flat rows on one board, a bottom
    rule between them and a band-coloured left accent. Phase 4 sets data-band from the API. ----- */
@@ -407,9 +431,24 @@ html.pc-lecture-ended .pc-topic-row[data-band="attention"] { animation: none; } 
   background-color: var(--pc-board);
   border-bottom: 1px solid var(--pc-rule);
 }
-/* The bar is one line ("You're anonymous. Code …"), so its height is fixed; §11: focus never
-   hides under it (UI-3-3). The lecture title is the page's h1, below, and scrolls away. */
-html:has(.pc-student-bar) { scroll-padding-top: 4rem; }
+/* The bar is two fixed lines ("You're anonymous. Code …" and the Topics / Questions tabs), so
+   its height is fixed; §11: focus and tab targets never hide under it (UI-3-3). The lecture
+   title is the page's h1, below, and scrolls away. Once the lecture ends the tabs go. */
+html:has(.pc-student-bar) { scroll-padding-top: 7rem; }
+html:has(.pc-student-bar):not(:has(#pc-tabs)) { scroll-padding-top: 4rem; }
+.pc-tabs { --bs-nav-link-padding-y: .25rem; gap: .25rem; }
+.pc-tabs .nav-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* A neutral count (question tab, upvote counts): ink on tray, 13:1 */
+.pc-count-badge {
+  background-color: var(--pc-tray);
+  color: var(--pc-ink);
+  border: 1px solid var(--pc-rule);
+}
+
+/* Questions (design.md §7.6): text at most 65ch; long unbroken strings wrap; line breaks show
+   as spaces (Phase 5 D2). */
+.pc-question-text { max-width: 65ch; overflow-wrap: anywhere; }
 .pc-student-topic { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
 
 /* Vote buttons (FR-3.1, CSS-4, §7.1): stacked full width below 576px, one btn-group from sm */

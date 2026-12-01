@@ -11,6 +11,9 @@
  */
 const LONG_TOPIC_NAME = 40;
 
+/** Question length in characters (mb_strlen), FR-4.1; matches VARCHAR(200). */
+const QUESTION_MAX_CHARS = 200;
+
 /**
  * The lecture_id request parameter as a positive int, or 0 when it is missing,
  * not a whole number, below 1 or sent as an array.
@@ -190,4 +193,26 @@ function lecture_questions(PDO $pdo, int $lectureId, string $status): array
         ];
     }
     return $questions;
+}
+
+/**
+ * The IDs of the questions in this lecture that this voter already upvoted
+ * (database.md §6.7a; Phase 5 D1), as a set: [question_id => true].
+ * The token comes from the session and is never output.
+ */
+function voter_upvoted_ids(PDO $pdo, int $lectureId, string $voterToken): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT u.question_id
+           FROM question_upvotes u
+           JOIN questions q ON q.id = u.question_id
+          WHERE q.lecture_id = ? AND u.voter_token = ?'
+    );
+    $stmt->execute([$lectureId, $voterToken]);
+
+    $ids = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $ids[(int) $id] = true;
+    }
+    return $ids;
 }
