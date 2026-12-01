@@ -59,10 +59,11 @@
 | `dashboard.js`, `student.js`, `live.js`, `summary.php` view section, `style.css` | Frontend Developer |
 
 ## Gate 6 (exit criteria)
-- [ ] TC-14 and TC-16 pass, and TC-04 step 3 passes.
-- [ ] The print preview shows no navbar or buttons, and the band words are present.
-- [ ] The full flow works: create, join, vote, ask, moderate, end, summary.
-- [ ] No open Critical or High findings. Docs synced, and the owner approves.
+- [x] TC-14 and TC-16 pass, and TC-04 step 3 passes (QA; re-run by the Lead after the review fixes).
+- [x] The print preview shows no navbar or buttons, and the band words are present (A4 PDFs checked, 1 and 4 pages).
+- [x] The full flow works: create, join, vote, ask, moderate, end, summary (QA, in the browser).
+- [x] No open Critical or High findings. Docs synced. Self-review checklist clean.
+- [ ] The owner approves.
 
 ## Carried in from Phase 5
 - **SEC-5-4:** API JSON is sent with `JSON_UNESCAPED_SLASHES`, so a stored `</script>` appears literally in responses. That is safe as `application/json` with `nosniff`, but the summary must never inline API JSON (or `json_encode` of user text) inside a `<script>` block. If it ever has to, encode with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`.
