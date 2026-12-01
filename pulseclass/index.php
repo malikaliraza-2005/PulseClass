@@ -31,7 +31,6 @@ $meta = [
         'type'         => 'website',
         'image'        => 'assets/img/og-image.png',
         'image_alt'    => 'PulseClass: three topic bars in green, amber and red, with the text "Anonymous, real-time lecture feedback".',
-        'twitter_card' => 'summary_large_image',
     ],
     'jsonld'      => [
         '@context'            => 'https://schema.org',

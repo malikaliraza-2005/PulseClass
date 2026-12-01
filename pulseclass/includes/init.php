@@ -6,9 +6,13 @@
  * and the session; starts the session. Never outputs anything except the
  * generic 500 responses on errors or a missing config.php.
  * seo.php is NOT loaded here: header.php loads it, so API requests never do.
+ * An entry file that needs no session (sitemap.php) defines NO_SESSION first. An API
+ * request without the session cookie gets no session either: it cannot be joined or
+ * logged in, so $_SESSION is just empty and the normal checks answer 401/403 (SEC-7-3).
  */
 
 $isApi = defined('IS_API');
+$startSession = !defined('NO_SESSION') && (!$isApi || isset($_COOKIE['PULSECLASS']));
 
 // Errors are logged, never shown (SEC-10). XAMPP's php.ini has display_errors=On.
 ini_set('display_errors', '0');
@@ -155,4 +159,9 @@ session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
 ]);
-session_start();
+if ($startSession) {
+    session_start();
+} else {
+    $_SESSION = [];   // nothing to read; no file, no cookie (SEC-7-3)
+}
+unset($startSession);

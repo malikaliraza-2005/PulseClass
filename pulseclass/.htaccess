@@ -25,6 +25,10 @@
     <If "%{REQUEST_URI} =~ m#/assets/(css|js)/#">
         Header set Cache-Control "public, max-age=31536000"
     </If>
+    # Images (the og-image): 1 week (SEO-9, SEO-7-4)
+    <If "%{REQUEST_URI} =~ m#/assets/img/#">
+        Header set Cache-Control "public, max-age=604800"
+    </If>
     # Favicons: 1 week
     <FilesMatch "^favicon\.(svg|ico)$">
         Header set Cache-Control "public, max-age=604800"
