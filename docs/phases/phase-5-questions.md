@@ -76,6 +76,10 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 | P5c-2 | **Mark answered** and **Hide** buttons, the "Answered (n)" collapse, no re-sorting under the pointer, pending state | Frontend Developer | ∥ A | `live.js`, `style.css` |
 | P5c-3 | QA: TC-13. Security: CSRF and IDOR on moderation. Code and UI reviews covering the whole phase. | QA Tester, Security, Code and UI Reviewers | ∥ B → A | `docs/reviews/*-phase-5.md` |
 
+### 5c build notes (2026-12-01)
+- Built: `api/moderate_question.php` (instructor order with CSRF, owner through the question's lecture, conditional update, current status back; no active check, D3); Mark answered / Hide and the "Answered (n)" collapse in `live.php` and `live.js` (the item leaves at once, focus to the heading, a stale poll cannot bring a moderated item back).
+- Lead checks: 24/25 API checks plus one test-script false fail (a trailing CR in the MySQL output; the values match): 405, 401, missing/wrong/other-session CSRF 403, form-encoded 400, bad action 400, unknown 404, other instructor 403 (left open), answer, hide, FR-6.2 AC4 both ways, live and student lists, a student session gets 401, ended lecture allowed (D3). Browser (TC-13): answered left the student feed after 2.0 s and hidden after 3.9 s; "Answered (1)" shown; focus to the heading; §9.3 hover holds a new question until the pointer leaves; a stale CSRF token gives the expired toast; no JS errors.
+
 ## File ownership in this phase
 
 | File | Owner |

@@ -5,7 +5,8 @@
  * topic rows rendered in a neutral state, then filled by live.js from get_live_stats
  * every 2.5 s (FR-5.1; Phase 4 D1). The status line and "Voters: N" sit by the title
  * (Phase 4 D4). Under the join panel, the questions panel (FR-6.1; Phase 5 D7), filled from
- * the same poll. End lecture arrives in Phase 6.
+ * the same poll, with Mark answered / Hide (FR-6.2, sent with the X-CSRF-Token header from
+ * the csrf-token meta tag) and the "Answered (n)" collapse. End lecture arrives in Phase 6.
  */
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -115,6 +116,14 @@ require __DIR__ . '/../includes/header.php';
                     <p class="text-body-secondary mb-0" id="pc-questions-loading"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading questions…</p>
                     <p class="text-body-secondary mb-0" id="pc-questions-empty" hidden>No questions yet.</p>
                     <ul class="list-group list-group-flush pc-question-list" id="pc-question-list" aria-labelledby="questions-heading"></ul>
+                    <div class="mt-3" id="pc-answered-wrap" hidden>
+                        <button type="button" class="btn btn-link px-0 pc-answered-toggle" id="pc-answered-toggle"
+                                data-bs-toggle="collapse" data-bs-target="#pc-answered"
+                                aria-expanded="false" aria-controls="pc-answered">Answered (<span class="pc-num" id="pc-answered-count">0</span>)</button>
+                        <div class="collapse" id="pc-answered">
+                            <ul class="list-group list-group-flush" id="pc-answered-list" aria-label="Answered questions"></ul>
+                        </div>
+                    </div>
                 </div>
             </section>
         </div>

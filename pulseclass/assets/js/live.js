@@ -6,6 +6,8 @@
  *   JS never computes a score or a band.
  * - The question queue (FR-6.1) from the same poll, in the server's order, text set with
  *   textContent only (SEC-6). It does not re-order under the pointer or focus (§9.3).
+ *   Mark answered / Hide (FR-6.2) post to moderate_question; api.js adds the X-CSRF-Token.
+ *   Answered questions go to the "Answered (n)" collapse; hidden ones go everywhere.
  */
 (function () {
   'use strict';
@@ -95,6 +97,12 @@
   const TOAST_BACK = 'Reconnected';
   const TOAST_SERVER = 'Something went wrong on the server. Try again.';
   const TOAST_STOPPED = "This lecture can't be shown. Open it from your lectures.";
+  // Moderation (design.md §8 Live: questions, §10)
+  const TOAST_ANSWERED = 'Marked answered';
+  const TOAST_HIDDEN = 'Question hidden';
+  const TOAST_EXPIRED = 'Your page expired. Reload and try again.';
+  const TOAST_MODERATE_FAILED = "That didn't go through. Try again.";
+  const MODERATE_ACTIONS = { answer: 'Mark answered', hide: 'Hide' };
 
   const pollMs = parseInt(document.body.getAttribute('data-poll-ms'), 10);
   const lectureId = parseInt(document.body.getAttribute('data-lecture-id'), 10);
@@ -181,6 +189,13 @@
   const qCount = document.getElementById('pc-question-count');
   const qHeading = document.getElementById('questions-heading');
   const qItems = {};   // question_id -> <li>
+  // Questions moderated here: kept out of the open list even if a poll that started before
+  // the moderation still lists them; dropped once the server stops listing them.
+  const moderated = {};
+  const aWrap = document.getElementById('pc-answered-wrap');
+  const aList = document.getElementById('pc-answered-list');
+  const aCount = document.getElementById('pc-answered-count');
+  let answeredKey = '';
   let pointerInList = false;
 
   if (qList !== null) {
@@ -218,8 +233,24 @@
     const body = document.createElement('div');
     const text = document.createElement('p');
     text.dir = 'auto';   // Urdu questions read right to left, isolated per item (QA-5-2, SEC-5-1)
-    text.className = 'pc-question-text mb-0';
+    text.className = 'pc-question-text mb-1';
+    text.id = 'pc-q-' + id;
     body.appendChild(text);
+
+    // §7.7: Mark answered (outline) and Hide (danger link). The question text describes each
+    // button, so a screen reader hears which question it acts on.
+    const actions = document.createElement('div');
+    actions.className = 'd-flex flex-wrap gap-2 pc-moderate';
+    Object.keys(MODERATE_ACTIONS).forEach(function (action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = action === 'answer' ? 'btn btn-sm btn-outline-primary' : 'btn btn-sm btn-link text-danger';
+      button.setAttribute('data-action', action);
+      button.setAttribute('aria-describedby', text.id);
+      button.textContent = MODERATE_ACTIONS[action];
+      actions.appendChild(button);
+    });
+    body.appendChild(actions);
 
     li.appendChild(votes);
     li.appendChild(body);
@@ -241,6 +272,15 @@
     // new, gone and re-ordered items wait for the next poll after that.
     const frozen = pointerInList || focusInList;
     const seen = {};
+
+    const listed = {};
+    questions.forEach(function (q) { listed[q.question_id] = true; });
+    Object.keys(moderated).forEach(function (id) {
+      if (!listed[id]) {
+        delete moderated[id];   // the server has caught up
+      }
+    });
+    questions = questions.filter(function (q) { return !moderated[q.question_id]; });
 
     questions.forEach(function (q, index) {
       const id = q.question_id;
@@ -282,10 +322,149 @@
     }
   }
 
+  // "Answered (n)" (FR-6.2 AC2): rebuilt only when its content changes; it has no controls.
+  function renderAnswered(answered) {
+    if (aList === null) {
+      return;
+    }
+    const key = answered.map(function (q) { return q.question_id + ':' + q.upvotes; }).join(',');
+    if (key !== answeredKey) {
+      answeredKey = key;
+      while (aList.firstChild) {
+        aList.removeChild(aList.firstChild);
+      }
+      answered.forEach(function (q) {
+        const li = document.createElement('li');
+        li.className = 'list-group-item px-0 pc-live-question';
+        const votes = document.createElement('span');
+        votes.className = 'pc-live-question-votes pc-num';
+        setUpvoteCount(votes, q.upvotes);
+        const text = document.createElement('p');
+        text.dir = 'auto';
+        text.className = 'pc-question-text mb-0';
+        text.textContent = q.question_text;   // SEC-6: text only
+        li.appendChild(votes);
+        li.appendChild(text);
+        aList.appendChild(li);
+      });
+    }
+    if (aCount !== null) {
+      aCount.textContent = String(answered.length);
+    }
+    if (aWrap !== null) {
+      aWrap.hidden = answered.length === 0;
+    }
+  }
+
+  // Puts a just-answered question at the top of "Answered (n)" without waiting for a poll.
+  function addAnswered(openItem) {
+    if (aList === null) {
+      return;
+    }
+    const li = document.createElement('li');
+    li.className = 'list-group-item px-0 pc-live-question';
+    const votes = document.createElement('span');
+    votes.className = 'pc-live-question-votes pc-num';
+    setUpvoteCount(votes, parseInt(openItem.querySelector('.pc-live-question-votes').getAttribute('data-count'), 10) || 0);
+    const text = document.createElement('p');
+    text.dir = 'auto';
+    text.className = 'pc-question-text mb-0';
+    text.textContent = openItem.querySelector('.pc-question-text').textContent;
+    li.appendChild(votes);
+    li.appendChild(text);
+    aList.insertBefore(li, aList.firstChild);
+    answeredKey = '';   // the next poll rebuilds the list in the server's order
+    if (aCount !== null) {
+      aCount.textContent = String(aList.children.length);
+    }
+    if (aWrap !== null) {
+      aWrap.hidden = false;
+    }
+  }
+
+  // Takes a question out of the open list at once, after a moderation that succeeded.
+  function removeQuestion(id) {
+    const li = qItems[id];
+    if (!li) {
+      return;
+    }
+    const hadFocus = li.contains(document.activeElement);
+    li.remove();
+    delete qItems[id];
+    moderated[id] = true;
+    if (hadFocus && qHeading !== null) {
+      qHeading.focus();   // §9.2
+    }
+    const left = qList.children.length;
+    if (qEmpty !== null) {
+      qEmpty.hidden = left > 0;
+    }
+    if (qCount !== null) {
+      qCount.textContent = '(' + left + ')';
+    }
+  }
+
+  // §7.7: while a request is pending the item fades and its buttons are aria-disabled
+  // (not disabled, so the focused button keeps focus, UI-4-3).
+  function setModerating(li, on) {
+    li.classList.toggle('pc-pending', on);
+    li.setAttribute('aria-busy', on ? 'true' : 'false');
+    Array.prototype.forEach.call(li.querySelectorAll('button[data-action]'), function (b) {
+      if (on) {
+        b.setAttribute('aria-disabled', 'true');
+      } else {
+        b.removeAttribute('aria-disabled');
+      }
+    });
+  }
+
+  async function moderate(button) {
+    const li = button.closest('.pc-live-question');
+    const id = li ? parseInt(li.getAttribute('data-question-id'), 10) : NaN;
+    const action = button.getAttribute('data-action');
+    if (isNaN(id) || li.classList.contains('pc-pending') || !Object.prototype.hasOwnProperty.call(MODERATE_ACTIONS, action)) {
+      return;
+    }
+    setModerating(li, true);
+    try {
+      const data = await apiRequest('moderate_question.php', {
+        method: 'POST',
+        body: { question_id: id, action: action }
+      });
+      // FR-6.2 AC4: if it was already moderated (another tab), the status says how.
+      if (data.status === 'answered') {
+        addAnswered(li);   // shown at once; the next poll brings the server's order
+      }
+      removeQuestion(id);
+      showToast(data.status === 'hidden' ? TOAST_HIDDEN : TOAST_ANSWERED, 'success');
+    } catch (err) {
+      setModerating(li, false);
+      if (err.code === 'UNAUTHENTICATED') {
+        return;   // api.js is already redirecting to login
+      }
+      if (err.code === 'NOT_FOUND') {
+        removeQuestion(id);   // it no longer exists
+        return;
+      }
+      showToast(err.code === 'CSRF_INVALID' ? TOAST_EXPIRED
+        : err.code === 'NETWORK' ? TOAST_LOST : TOAST_MODERATE_FAILED, 'danger');
+    }
+  }
+
+  if (qList !== null) {
+    qList.addEventListener('click', function (event) {
+      const button = event.target.closest('button[data-action]');
+      if (button !== null) {
+        moderate(button);
+      }
+    });
+  }
+
   function render(data) {
     const topics = Array.isArray(data.topics) ? data.topics : [];
     topics.forEach(renderTopic);
     renderQuestions(Array.isArray(data.questions) ? data.questions : []);
+    renderAnswered(Array.isArray(data.answered) ? data.answered : []);
 
     const voters = document.getElementById('pc-voters-count');
     if (voters !== null) {
