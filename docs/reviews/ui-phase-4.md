@@ -214,3 +214,81 @@ Whichever is chosen, §14 needs a "6 topics, long names, 1366 × 768" check.
 - **Open: Critical 0, High 0, Medium 1 (UI-4-1 with long names), Low 4 (UI-4-7 remainder, -13, -14, -15).**
 
 The High is closed for the normal case, so the UI review no longer blocks Gate 4 on severity. The long-name case needs a Designer decision, or the owner's acceptance with a `deferred.md` entry, before the owner's §11 check.
+
+---
+
+## 9. Round 3 re-verification
+
+Date: 2026-12-01 · Commit: `cb9f647` ("Phase 4 review round 2 fixes") · Method:
+- `r3.mjs` (port 9395): a fit matrix of 11 temporary 6-topic lectures. Each is measured with no votes and with votes, with the join info shown and hidden, at 1366 × 768 and 1920 × 1080: 88 page loads, all over 192.168.1.9, with no localhost alert.
+- `r2.mjs` run again for the regression pass (`student` and `live` sections, now writing `report-r3reg-*.json`; the round 2 reports are kept as `round2-report-r2-*.json`).
+
+**Data:** every lecture was created through `create.php` as demo and deleted afterwards. At the end there are 0 leftover lectures, 0 orphan topics and 0 `feedbeef` rows. **Lecture 1 was not touched** (`active`, `ended_at` NULL).
+
+**Evidence:** `report-r3.json`, `report-r3-extra.json`, `report-r3reg-student.json`, `report-r3reg-live.json` and `out\r3-*.png`. I opened and looked at `r3-6-normal-none-1366.png` and `r3-2-long-votes-1366.png`.
+
+### UI-4-1: where the six-row map stops fitting
+
+Bottom of the sixth row, in px, against the viewport height. The vote mix is 85 / 32 / 60 / 63 / 15 / none, unless a row says otherwise.
+
+| Case (6 topics; title 48 characters, one line) | Name lines at 1366 | 1366 × 768 | 1920 × 1080 |
+| --- | --- | --- | --- |
+| All names 12–31 characters, votes or none | 1 each | **722 ✓** | 778 ✓ |
+| One 67-character name | 2 | **744 ✓** | 778 ✓ (1 line) |
+| One 95–100-character name (row 1 "Good", or row 6 "No votes yet") | 2 | **744 ✓** | 803 ✓ |
+| One 90-character unbroken URL in a "Needs attention" row | 2 | **744 ✓** | 803 ✓ |
+| **One** 95–100-character name in a **"Needs attention"** row | **3** | **771 ✗** (3 px over) | 803 ✓ |
+| Two 95–100-character names | 2 + 3 | **793 ✗** (5 of 6 visible) | 828 ✓ |
+| Three 95–100-character names | 3 + 2 + 2 | **815 ✗** (5 of 6) | 853 ✓ |
+| Six 95–100-character names | 2–3 each | **881–908 ✗** (4–5 of 6) | 928 ✓ |
+| Short names, but a **150-character title** (2 lines) | 1 each | **788 ✗** (5 of 6) | 851 ✓ |
+
+- **Showing or hiding the join info never changes the result**, and neither does the empty state. "Waiting for votes. Share the join code." now sits in the title row and adds no height at either size (title row: 34 px at 1366 and 38 px at 1920, with or without the note).
+- The coordinator's figures are confirmed: 722 px for six short names, and 744 px for one 64-character-class name.
+
+**The limit for Gate 4, at 1366 × 768:**
+- Six topics fit if **at most one** name is long enough to wrap, **and** that name wraps to no more than 2 lines, **and** the lecture title stays on one line (about 60 characters at this size).
+- A 95–100-character name wraps to 3 lines whenever its row shows "Needs attention", because the wider band word narrows the name column. One such row is enough to push the last row 3 px past the screen. When anything overflows, the page also gets a vertical scrollbar (1351 px), which narrows the column further.
+- **At 1920 × 1080 every case fits**, with at least 152 px to spare.
+
+**A side effect of the band-dependent wrapping.** A long name's row changes height when its band changes to or from "Needs attention" (122 ↔ 148 px at 1366), so the rows below it move by 26 px on that poll. This only happens with names over about 80 characters. It is part of the same owner decision rather than a separate finding.
+
+**Status: fixed for typical lectures; the remaining limit (above) goes to the owner at Gate 4. It stays Medium until the owner accepts it or the Designer changes the rule** (options as in round 2: a shorter cap on topic names, a warning on `create.php`, or the band word under the name at `lg` when the name is long).
+
+### The other fixes
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| UI-4-13 | **Fixed** | A keyboard-focused, unpressed vote button keeps its outline look: transparent background, with the 3 px ring, including while pending (`lost pressed=false … bg=rgba(0, 0, 0, 0)`, spinner shown, focus kept). Pressed buttons stay filled. (`report-r3reg-student.json` → `st.pending`, `st.after`) |
+| UI-4-14 | **Fixed** | Every strip is **430 px** at 1366 ("22 got it, 7 confused, 1 lost (30 votes)" and "0 votes" alike), with the counts right-aligned in a 21em slot. The first vote now gives a layout shift of **0.0003** (round 2: 0.058); first load gives 0.003. (`bands.rows[*].strip`, `afterFirstVote.ls`, `firstLoad.ls`) |
+| UI-4-15 | **Fixed** | At 360 the header is one line again (61 px). The wordmark and title share the default 12 px gutter at 360 and 768 (27 px at 1366, 30 px at 1920). (`widths.*.fit.hdr`, `navLeft`, `h1Left`) |
+| UI-4-11 (nit) | **Fixed** | After a 410, `main` has no `h2` left (`ended.h2 = []`); focus is on the ended note. |
+
+### Regression pass
+
+- **Student page:**
+  - Votes are stacked at 360 and 575 and a group from 576, 48 px tall.
+  - Pending keeps focus, and repeated presses send 1 request.
+  - A failed touch tap stays outlined.
+  - Rejoin is a link to `join.php?code=…` and works.
+  - The Shift+Tab probe puts no ring under the sticky bar.
+  - No horizontal scroll at 360.
+- **Live page:**
+  - Nothing animates on first load. On an update, the bar runs `0.6s` / `0.3s` (sampled mid-way at 72.7 % → 92 %).
+  - Attention rows breathe over 2400 ms (.05 → .14).
+  - With reduced motion, no transitions run and attention rows show a static `.10` tint.
+  - Offline gives "Reconnecting…" with one toast; back online gives "Reconnected".
+  - When the lecture ends, the screen-reader text says "Lecture ended", breathing stops, the join panel hides and polling stops.
+  - Focus is kept across polls. Vote to map took 390 ms.
+  - Tracks are equal at every width (304 / 712 / 830 / 1192 px). No horizontal scroll at 360, 768, 1366 or 1920.
+- **Contrast:** no new colour pairs.
+- **Console:** no console messages or exceptions in any run. The only `Log` and network entries are Chrome's lines for the deliberate offline, 403 and 410 tests; the fit matrix has `problems: []`.
+
+**Round 3 counts:**
+- **Fixed:** UI-4-13, -14, -15 and the UI-4-11 nit.
+- **Open: Critical 0, High 0, Medium 1, Low 1.**
+  - Medium: UI-4-1, only the long-name or long-title limit at 1366 × 768 above, for the owner at Gate 4.
+  - Low: the UI-4-7 remainder (the counts stay at step 0, as decided).
+- **Deferred:** UI-4-12, to Phase 7.
+
+From the UI side, Gate 4 needs only the owner's decision on the UI-4-1 limit, and the in-person §11 projector check.

@@ -58,8 +58,19 @@
 | Integration fixes | Lead Developer, logged and handed back to the owner if they are non-trivial |
 
 ## Gate 4 (exit criteria)
-- [ ] A phone vote appears on the projector within 3 s or less (TC-06).
-- [ ] The scores match the worked examples exactly (TC-05): 85, 32, 0 and "No votes yet".
-- [ ] A re-vote never duplicates (TC-07). Cross-lecture and not-joined requests are rejected (TC-08, TC-15).
-- [ ] `get_live_stats` takes under 300 ms in the DevTools Network tab.
-- [ ] No open Critical or High findings. Docs synced, and the owner approves.
+- [ ] A phone vote appears on the projector within 3 s or less (TC-06). Simulated: max 2.2 s over 10 runs (QA). **Real phone: pending the owner.**
+- [x] The scores match the worked examples exactly (TC-05): 85, 32, 0 and "No votes yet" (QA; plus 39,711 combinations checked by the Code Reviewer).
+- [x] A re-vote never duplicates (TC-07). Cross-lecture and not-joined requests are rejected (TC-08, TC-15).
+- [x] `get_live_stats` takes under 300 ms (QA: median 36 ms, max 54 ms; regression run 10 ms).
+- [x] No open Critical or High findings. Docs synced.
+- [ ] The owner decides the UI-4-1 long-name limit (the last open Medium) and approves.
+
+## Review rounds (2026-12-01)
+
+| Round | Result |
+| --- | --- |
+| 1 (commit `2d74e3b`) | QA: 13 pass, 0 fail, real phone pending. Security: 1 Low, 2 Info. Code: 1 Medium, 6 Low. UI: 1 High (UI-4-1, six topics did not fit a projector), 3 Medium, 8 Low. |
+| 2 (commit `9ceb62f`) | Everything fixed except UI-4-12 (deferred) and part of UI-4-7 (counts stay at step 0). UI-4-1 re-rated Medium: long names still overflow. 3 new Lows. |
+| 3 (commit `cb9f647`) | All Lows fixed. UI-4-1 measured: six rows fit at 1366×768 when at most one name wraps (to 2 lines) and the title is one line; every case fits at 1920×1080. Waiting on the owner's decision. |
+
+Reports: [security](../reviews/security-phase-4.md), [code](../reviews/code-phase-4.md), [UI](../reviews/ui-phase-4.md), [QA](../reviews/qa-phase-4.md).
