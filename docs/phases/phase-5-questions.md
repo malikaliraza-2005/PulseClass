@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-5/questions`. |
+| **Status** | **Done.** Approved by the owner on 2026-12-01. The analysis was confirmed the same day (decisions D1–D7 below). Branch: `phase-5/questions`. |
 | **Slices** | S5, S6, S7, run as three sub-slices in order: **5a → 5b → 5c** |
 | **Goal** | Students ask and upvote anonymous questions; the instructor sees them ranked and can answer or hide them |
 | **Requirements** | FR-2.3 (upvotes), FR-4.1 to FR-4.4, FR-6.1, FR-6.2, SEC-6, SEC-9 |
@@ -103,4 +103,4 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 - [x] Moderation is owner-only and protected by CSRF (Security 5c: 0 findings).
 - [x] Regression: TC-06 and TC-07 still pass (TC-06 max 903 ms in 5c).
 - [x] No open Critical or High findings. Docs synced. Self-review checklist clean.
-- [ ] The owner decides Q10 (more than 50 open questions, SEC-5-2) and Q11 (emoji count twice, QA-5-1), and approves.
+- [x] The owner decides Q10 (more than 50 open questions, SEC-5-2) and Q11 (emoji count twice, QA-5-1), and approves. **Both accepted (the recommended defaults); Phase 5 approved 2026-12-01.**
