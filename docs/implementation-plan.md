@@ -1,6 +1,6 @@
 # Implementation Plan: Phases, Agents and Gates
 
-Status: Proposed · Date: 2026-12-01 · Execution: **Phase 0 done** (2026-12-01). **Phase 1 done** (2026-12-01). **Phase 2 done** (2026-12-01). **Phase 3 done** (2026-12-01). **Phase 4 done** (2026-12-01). **Phase 5 done** (2026-12-01). **Phase 6 in progress** on branch `phase-6/end-and-summary`
+Status: Proposed · Date: 2026-12-01 · Execution: **Phase 0 done** (2026-12-01). **Phase 1 done** (2026-12-01). **Phase 2 done** (2026-12-01). **Phase 3 done** (2026-12-01). **Phase 4 done** (2026-12-01). **Phase 5 done** (2026-12-01). **Phase 6 done** (2026-12-01). **Phase 7 in progress** on branch `phase-7/hardening`
 
 This plan breaks the work into **9 phases** (Phase 0 to Phase 8). Each phase delivers one or more complete vertical slices:
 

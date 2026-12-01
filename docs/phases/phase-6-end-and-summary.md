@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-6/end-and-summary`. |
+| **Status** | **Done.** Approved by the owner on 2026-12-01. The analysis was confirmed the same day (decisions D1–D7 below). Branch: `phase-6/end-and-summary`. |
 | **Slices** | S8 |
 | **Goal** | The instructor ends the lecture, which locks all student input, and gets a correct, printable post-lecture summary. The full product flow then works end to end. |
 | **Requirements** | FR-1.3 (End modal), FR-1.7, FR-6.3, CSS-5, SEO-3 |
@@ -63,7 +63,7 @@
 - [x] The print preview shows no navbar or buttons, and the band words are present (A4 PDFs checked, 1 and 4 pages).
 - [x] The full flow works: create, join, vote, ask, moderate, end, summary (QA, in the browser).
 - [x] No open Critical or High findings. Docs synced. Self-review checklist clean.
-- [ ] The owner approves.
+- [x] The owner approves (2026-12-01).
 
 ## Carried in from Phase 5
 - **SEC-5-4:** API JSON is sent with `JSON_UNESCAPED_SLASHES`, so a stored `</script>` appears literally in responses. That is safe as `application/json` with `nosniff`, but the summary must never inline API JSON (or `json_encode` of user text) inside a `<script>` block. If it ever has to, encode with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`.
