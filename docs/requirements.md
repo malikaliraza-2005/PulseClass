@@ -187,8 +187,8 @@ Visual specification for this module: [design.md](design.md).
 
 | Condition | HTTP / code | UI treatment |
 | --- | --- | --- |
-| Invalid PIN | `join.php` responds 302 → `index.php?error=invalid_code` | Bootstrap `alert-danger` on index |
-| Lecture ended (join) | 302 → `index.php?error=ended` | `alert-warning` on index |
+| Invalid PIN | `join.php` responds 302 → `index.php?error=invalid_code` | The message under the code field (`is-invalid`), with the typed code kept (UI-3-4) |
+| Lecture ended (join) | 302 → `index.php?error=ended` | A neutral `alert-warning` above the form; the field is not marked invalid (UI-7-1) |
 | Lecture ended (student write) | 410 `LECTURE_ENDED` | Controls disabled; "This session has ended" alert; polling stops |
 | Validation error | 400 `INVALID_INPUT` | Field `is-invalid` + `invalid-feedback`, or a toast |
 | Posting too fast | 429 `TOO_FAST` | Toast |

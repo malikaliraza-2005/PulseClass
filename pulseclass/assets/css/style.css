@@ -294,6 +294,8 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
   .pc-live-join      { grid-area: join; }
   .pc-live-map       { grid-area: map; }
   .pc-live-questions { grid-area: questions; }
+  /* Ended: the join cell is hidden, so its row goes too and the questions sit level with the map (UI-7-5) */
+  html.pc-lecture-ended .pc-live-grid { grid-template-rows: auto; grid-template-areas: "map questions"; }
 }
 
 /* Live questions (design.md §7.7): the upvote count first and large (the ranking key), then
@@ -522,6 +524,9 @@ html:has(.pc-student-bar):not(:has(#pc-tabs)) { scroll-padding-top: 4rem; }
 
 /* ----- Toasts (design.md §7.10). The container sits bottom right on every width
    (bottom-0 end-0 utilities in footer.php), clear of the header status line and End lecture. ----- */
+/* An inline text link that is a 44px-tall touch target (SEO-7-5) */
+.pc-link-target { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* The End modal's close button: a 44x44 target like the toasts' (UI-6-6) */
 .btn-close.pc-close-44 { box-sizing: border-box; width: 44px; height: 44px; padding: 0; }
 
@@ -548,6 +553,14 @@ html:has(.pc-student-bar):not(:has(#pc-tabs)) { scroll-padding-top: 4rem; }
 .pc-reteach-name { font-weight: 600; overflow-wrap: anywhere; }
 .pc-reteach-score { font-size: var(--pc-fs-1); text-align: right; }
 .pc-reteach .pc-band { grid-area: auto; }   /* not the live row's named area */
+/* On a phone the name gets the full width; score and band go to a second line (UI-7-3). */
+@media (max-width: 575.98px) {
+  .pc-reteach > li { grid-template-columns: 1.5em 3ch auto; row-gap: .1rem; }
+  .pc-reteach > li::before { grid-row: 1; }
+  .pc-reteach-name { grid-column: 2 / -1; grid-row: 1; }
+  .pc-reteach-score { grid-column: 2; grid-row: 2; }
+  .pc-reteach > li > .pc-band { grid-column: 3; grid-row: 2; }
+}
 /* All topics on a phone: Topic, Score and Band; the four counts from md and in print (UI-6-3). */
 @media (max-width: 767.98px) {
   .pc-summary-table .pc-col-count { display: none; }

@@ -277,6 +277,7 @@
   let pollQueued = false;
 
   // "▲ 7" on screen; "7 upvotes" for screen readers (an aria-label on a span is not reliable).
+  // live.js has the same function (page scripts cannot share code, CODE-7-4).
   function setUpvoteCount(el, n) {
     if (el.getAttribute('data-count') === String(n)) {
       return;   // unchanged: touch nothing
@@ -491,6 +492,9 @@
         showEnded();   // FR-4.3 AC3: polling stops
       }
     } catch (err) {
+      if (!err.code) {
+        console.error(err);   // a rendering bug, not the network: keep it visible (CODE-7-7)
+      }
       if (ended) {
         return;
       }

@@ -9,6 +9,7 @@ Engine: MariaDB 10.4+ (XAMPP) or MySQL 8.0+. Character set `utf8mb4`, collation 
 - **`feedback` has no `lecture_id`.** The lecture is always reached through `topics`, so a vote can never point at a lecture its topic doesn't belong to.
 - **Cascades.** All foreign keys use `ON DELETE CASCADE`. There is no account-deletion feature. If an instructor row is removed manually, all of their lectures, topics, votes and questions are removed too.
 - **Timestamps.** `TIMESTAMP` values are stored in UTC and shown in the connection's `time_zone`, which `db()` sets to `DB_TIME_ZONE`.
+- **Strict mode.** `db()` also sets `sql_mode` to `STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION` for the app's connection, so an over-long string or a bad enum value is an error, never silently changed ([ADR-0010](decisions/0010-strict-sql-mode-per-connection.md)). PHP validates both first.
 - **Question status** is an enum (`open`, `answered`, `hidden`) instead of an `is_answered` flag ([ADR-0008](decisions/0008-question-status-enum.md)).
 
 ## 2. Entity relationships
@@ -199,7 +200,8 @@ SELECT 1 FROM topics WHERE id = ? AND lecture_id = ?;
 ### 6.5 Question throttle
 ```sql
 SELECT COUNT(*) FROM questions
-WHERE lecture_id = ? AND voter_token = ? AND created_at > NOW() - INTERVAL 30 SECOND;
+WHERE lecture_id = ? AND voter_token = ? AND created_at > NOW() - INTERVAL ? SECOND;
+-- the interval is bound: QUESTION_THROTTLE_SECONDS (30)
 ```
 
 ### 6.6 Upvote (inside one transaction)
@@ -216,7 +218,7 @@ SELECT id AS question_id, question_text, upvotes, created_at
 FROM questions
 WHERE lecture_id = ? AND status = 'open'
 ORDER BY upvotes DESC, created_at ASC, id ASC
-LIMIT 50;
+LIMIT ?;   -- bound: QUESTION_LIST_LIMIT (50)
 ```
 
 ### 6.7a A voter's own upvotes (Phase 5 D1: get_questions marks them `upvoted`)
@@ -234,12 +236,17 @@ SELECT id AS question_id, question_text, upvotes, created_at
 FROM questions
 WHERE lecture_id = ? AND status = 'answered'
 ORDER BY upvotes DESC, id DESC
-LIMIT 50;
+LIMIT ?;   -- bound: QUESTION_LIST_LIMIT (50)
 ```
 
 ### 6.9 Moderate
 ```sql
 UPDATE questions SET status = ? WHERE id = ? AND status = 'open';
+```
+
+### 6.9a Question counts by status (the summary, FR-6.3 AC5)
+```sql
+SELECT status, COUNT(*) AS n FROM questions WHERE lecture_id = ? GROUP BY status;
 ```
 
 ### 6.10 End lecture

@@ -207,6 +207,7 @@
   }
 
   // "▲ 7" on screen; "7 upvotes" for screen readers (an aria-label on a span is not reliable).
+  // student.js has the same function (page scripts cannot share code, CODE-7-4).
   function setUpvoteCount(el, n) {
     if (el.getAttribute('data-count') === String(n)) {
       return;   // unchanged: touch nothing
@@ -497,7 +498,8 @@
     if (note !== null) {
       note.hidden = false;
     }
-    const panel = document.querySelector('.pc-join-panel');
+    // The whole grid cell goes, so the questions panel moves up beside the map (UI-7-5).
+    const panel = document.querySelector('.pc-live-join');
     if (panel !== null) {
       panel.hidden = true;
     }
@@ -525,6 +527,9 @@
         showEnded();
       }
     } catch (err) {
+      if (!err.code) {
+        console.error(err);   // a rendering bug, not the network: keep it visible (CODE-7-7)
+      }
       if (err.code === 'UNAUTHENTICATED') {
         return;          // api.js is already redirecting to login (FR-5.1 AC2)
       }

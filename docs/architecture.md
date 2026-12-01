@@ -57,7 +57,8 @@ pulseclass/
 │   │                          # limiter (no-store); session_start(). Pages: a generic 500 page on exceptions
 │   │                          # and fatal errors. If IS_API: X-Robots-Tag: noindex, warnings → exceptions,
 │   │                          # JSON exception handler, and a shutdown handler for fatal errors
-│   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE
+│   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE and the strict
+│   │                          # DB_SQL_MODE for this connection (ADR-0010)
 │   ├── auth.php               # current_instructor(), require_login(), redirect_if_logged_in(),
 │   │                          # login_instructor(), logout_instructor(),
 │   │                          # csrf_field(), csrf_check(), error_page(), forbidden_page(), require_owner(),
@@ -187,7 +188,8 @@ Pages are never cached: `init.php` sets `session_cache_limiter('nocache')`, so e
 ### 7.4 Configuration
 - `config.php` is the single place for the DB credentials, `APP_BASE_PATH`, `APP_TIMEZONE`, `DB_TIME_ZONE` and `APP_PUBLIC_URL`.
 - `APP_PUBLIC_URL` is the absolute public origin plus base path (for example `https://pulseclass.example.org`), with no trailing slash. It is `''` on the LAN, which turns off the canonical link, `og:url` and the sitemap (SEO-5 to SEO-7).
-- `init.php` calls `date_default_timezone_set(APP_TIMEZONE)`, and `db()` runs `SET time_zone = DB_TIME_ZONE`, because XAMPP's MariaDB has no named-timezone tables.
+- `init.php` calls `date_default_timezone_set(APP_TIMEZONE)`, and `db()` runs `SET time_zone = DB_TIME_ZONE`, because XAMPP's MariaDB has no named-timezone tables. The same statement sets a strict `sql_mode` (`DB_SQL_MODE`) for the app's connection only ([ADR-0010](decisions/0010-strict-sql-mode-per-connection.md)).
+- `init.php` starts the session for every page. An API request without the `PULSECLASS` cookie, and an entry file that defines `NO_SESSION` (`sitemap.php`), get no session (an empty `$_SESSION`), so no session file is created for them (SEC-7-3).
 - `config.php` holds no secrets other than the local DB password. XAMPP's default is `root` with an empty password, which is acceptable for a lab demo.
 
 ### 7.5 Escaping (XSS)

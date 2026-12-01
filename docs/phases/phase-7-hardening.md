@@ -40,12 +40,24 @@
 | P7-6 | Fix every Critical, High and Medium finding (or defer it with the owner's OK); the agent that found each one re-verifies it | Owners of the affected files, then the reviewers | → A | Closed findings |
 | P7-7 | Final docs sync; mark the docs as matching the release-candidate build | Lead Developer | → P7-6 | `docs/` |
 
+## Audit round (2026-12-01)
+Before the audits: the database was rebuilt fresh (D1), strict `sql_mode` set per connection (D5, ADR-0010), Apache hardened (D4), and the owner's script written ([demo-rehearsal.md](../demo-rehearsal.md)).
+
+| Audit | Result |
+| --- | --- |
+| Security ([report](../reviews/security-phase-7.md)) | 0 Critical/High/Medium; SEC-1..10 and the anonymity statement pass; D4/D5 closures verified. SEC-7-1 (Low, XAMPP's demo site and `phpinfo.php` on the LAN), SEC-7-2 and SEC-7-4 (Info, MariaDB on all interfaces; Apache access log has student IPs): owner decisions at the gate. SEC-7-3 (Info, session files for cookie-less requests): fixed in `init.php`. The `security-review` skill could not run (no git remote); an independent full read found nothing new. |
+| QA ([test-results](../test-results.md)) | TC-01 to TC-17 pass on the fresh database (TC-03 scan and TC-17 Lighthouse are the owner's); NFR-1, 5, 7, 8, 9 pass; all 13 Module 7 states triggered; simulated SM-1 with 5 students in 15.5 s; strict mode saves every maximum-length field. QA-7-1 (Low, docs): fixed with UI-7-1. |
+| Code ([report](../reviews/code-phase-7.md)) | 3 Low, 6 Info. Fixed: CODE-7-1 (strict mode documented, ADR-0010), CODE-7-2 (database.md §6.5, §6.7, §6.8 bound parameters, §6.9a added), CODE-7-3 (sitemap built, §7.11 placement, tree), CODE-7-4 (cross-references), CODE-7-7 (`console.error` for non-network errors). Accepted for Phase 8: CODE-7-5, 7-6, 7-8. |
+| UI ([report](../reviews/ui-phase-7.md)) | 5 Low. Fixed: UI-7-1 (ended is a neutral alert on index), UI-7-3 (re-teach on a phone), UI-7-4 (budget figures), UI-7-5 (ended live grid). Deferred to Phase 8: UI-7-2 (styled 404), UI-4-12. Closed: UI-3-6 (accepted), UI-3-10 (already fixed). UI-4-7: the owner's 3 m check. |
+| SEO ([report](../reviews/seo-phase-7.md)) | 6 Low, 3 Info. Fixed: SEO-7-1 (`sitemap.php`, 404 on the LAN), SEO-7-2 (no Mono preload on index), SEO-7-3 (`no-cache` on index), SEO-7-4 (image cache), SEO-7-5 (Log in target), SEO-7-6 (card type). Estimate: Lighthouse mobile Performance about 95–100, SEO 100. CLS 0 on every page. |
+| Lead re-test | API and flow suites 36/29/25/43 pass after the session change; index states, headers and cache verified with curl; UI-7-3 and UI-7-5 measured in the browser; no JS errors. |
+
 ## File ownership in this phase
 The same as in Phases 1–6: the agent that owns a file fixes its findings. **Reviewers stay read-only.**
 
 ## Gate 7: release candidate (exit criteria)
-- [ ] TC-01 to TC-17 all pass on a fresh database, and the results are recorded in `docs/test-results.md`.
-- [ ] No open Critical or High findings. Medium findings are fixed or deferred with the owner's approval.
+- [x] TC-01 to TC-17 all pass on a fresh database, and the results are recorded in `docs/test-results.md` (TC-03 scan and TC-17 part 3 are the owner's).
+- [x] No open Critical or High findings. No Medium findings were raised.
 - [ ] Lighthouse on `index.php`: SEO at least 95, Performance at least 90.
 - [ ] The 5-device LAN rehearsal has been done (SM-1).
 - [ ] The docs match the build, and the owner approves the release candidate.

@@ -13,6 +13,7 @@ Each ADR records **one** decision: its context, the decision itself, and its con
 | [0007](0007-vendored-assets-offline.md) | Vendor Bootstrap and qrcodejs locally; no CDNs or external APIs | Accepted |
 | [0008](0008-question-status-enum.md) | Question lifecycle is `status ENUM('open','answered','hidden')` | Accepted |
 | [0009](0009-atkinson-hyperlegible-typeface.md) | Atkinson Hyperlegible Next and Mono, vendored as `woff2` | Accepted |
+| [0010](0010-strict-sql-mode-per-connection.md) | Strict `sql_mode` per connection in `db()` | Accepted |
 
 ## Template
 
