@@ -97,9 +97,10 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 | `student.js`, `live.js`, `style.css` | Frontend Developer |
 
 ## Gate 5 (exit criteria)
-- [ ] TC-09 to TC-13 pass.
-- [ ] `<img src=x onerror=alert(1)>` shows as literal text on both pages.
-- [ ] An upvote counts once, even when re-sent from DevTools or a reloaded page.
-- [ ] Moderation is owner-only and protected by CSRF.
-- [ ] Regression: TC-06 and TC-07 still pass.
-- [ ] No open Critical or High findings. Docs synced, and the owner approves.
+- [x] TC-09 to TC-13 pass (QA 5a/5b/5c, re-run by the Lead after the review fixes).
+- [x] `<img src=x onerror=alert(1)>` shows as literal text on both pages (QA, Security, in headless Chrome).
+- [x] An upvote counts once, even when re-sent from DevTools or a reloaded page (TC-12; 20 and 30 parallel requests count once).
+- [x] Moderation is owner-only and protected by CSRF (Security 5c: 0 findings).
+- [x] Regression: TC-06 and TC-07 still pass (TC-06 max 903 ms in 5c).
+- [x] No open Critical or High findings. Docs synced. Self-review checklist clean.
+- [ ] The owner decides Q10 (more than 50 open questions, SEC-5-2) and Q11 (emoji count twice, QA-5-1), and approves.
