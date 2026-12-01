@@ -56,14 +56,16 @@ pulseclass/
 │   │                          # if IS_API: display_errors off, X-Robots-Tag: noindex, warnings → exceptions,
 │   │                          # JSON exception handler, and a shutdown handler for fatal errors
 │   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE
-│   ├── auth.php               # require_login(), require_owner(), csrf_field(), csrf_check(),
+│   ├── auth.php               # current_instructor(), require_login(), login_instructor(), logout_instructor(),
+│   │                          # csrf_field(), csrf_check(), forbidden_page(), require_owner(),
 │   │                          # voter_token($lectureId), require_active_lecture()
 │   ├── functions.php          # e(), json_ok(), json_error() (both via json_send()), read_json_body(),
-│   │                          # require_method(), asset_version(),
+│   │                          # require_method(), asset_version(), redirect(), post_string(),
 │   │                          # generate_code(), compute_score(), band_for(), overall_score()
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
-│   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), navbar, toast container
+│   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
+│   │                          # the instructor navbar (name + Log out form) when $instructor is set
 │   └── footer.php             # Bootstrap bundle, page scripts, anonymity note
 ├── instructor/
 │   ├── register.php  login.php  logout.php  dashboard.php
@@ -78,7 +80,7 @@ pulseclass/
 │   ├── img/og-image.png       # 1200×627 social preview (SEO-7)
 │   ├── js/
 │   │   ├── api.js             # apiRequest(): fetch + JSON + CSRF header + error codes + 401 redirect; showToast()
-│   │   ├── forms.js           # Bootstrap client-side validation; PIN uppercase
+│   │   ├── forms.js           # Client-side validation (form.pc-validate), password Show toggle; PIN uppercase
 │   │   ├── student.js         # Voting, questions, counter, upvotes, 5 s poll, localStorage restore
 │   │   ├── live.js            # 3 s poll, Confusion Map rendering, moderation, QR
 │   │   ├── create.js          # Add/remove topic fields (3–6)
@@ -143,7 +145,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 ### 7.1 Authentication and authorization
 | Concern | Mechanism |
 | --- | --- |
-| Instructor identity | `$_SESSION['instructor_id']`, set on login after `session_regenerate_id(true)` |
+| Instructor identity | `$_SESSION['instructor_id']`, set on login after `session_regenerate_id(true)`. `current_instructor()` looks the row up once per request (for the navbar name, passed to `header.php` as `$instructor`); if the row no longer exists, the login is dropped. A logged-in instructor who opens `login.php` or `register.php` is redirected to the dashboard. |
 | Page guard | `require_login()` redirects to `login.php`. `require_owner($pdo, $lectureId)` additionally checks `lectures.instructor_id` and returns 403. |
 | API guard | The same functions return JSON instead: 401 `UNAUTHENTICATED` or 403 `FORBIDDEN` (they check `IS_API`) |
 | CSRF | `$_SESSION['csrf']` is created at login. Forms carry a hidden `csrf` field, and `fetch` sends the `X-CSRF-Token` header from `<meta name="csrf-token">`. Checked with `hash_equals`. |
@@ -151,9 +153,11 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 
 The only `$_SESSION` keys allowed are `instructor_id`, `csrf` and `voter_tokens` ([database.md §4](database.md#4-_session-keys)).
 
+Pages are never cached: `init.php` sets `session_cache_limiter('nocache')`, so every response sends `Cache-Control: no-store` and Back after logout cannot show a logged-in page from the cache.
+
 ### 7.2 Error handling
 - **API:** every error leaves through `json_error()` with a code from the fixed list in [api.md](api.md). Uncaught exceptions go to the JSON exception handler, which logs them and returns 500 `SERVER_ERROR`. The client never sees SQL, stack traces or file paths.
-- **Pages:** validation errors re-render the form with Bootstrap validation classes. Auth failures redirect to login or show a 403 page. Unexpected errors (uncaught exceptions and fatal errors) are logged and the user gets a self-contained HTTP 500 page, "Something went wrong", with no details. Warnings and notices are logged and never shown. Error display is off for every request, in `init.php` and in the root `.htaccess` (which also covers parse errors), and `zend.exception_ignore_args` is on, so no path, trace or argument reaches the browser.
+- **Pages:** all page output is buffered (`ob_start()` in `init.php`), so an error after output has started still gives the clean 500 page, and `redirect()` works after output. Validation errors re-render the form with Bootstrap validation classes. Auth failures redirect to login or show a 403 page. Unexpected errors (uncaught exceptions and fatal errors) are logged and the user gets a self-contained HTTP 500 page, "Something went wrong", with no details. Warnings and notices are logged and never shown. Error display is off for every request, in `init.php` and in the root `.htaccess` (which also covers parse errors), and `zend.exception_ignore_args` is on, so no path, trace or argument reaches the browser.
 - **JS:** `apiRequest()` turns every response into either data or a thrown error carrying the `code`. Page scripts branch on `code` and never on `message`. A 401 redirects to login.
 
 ### 7.3 Logging
@@ -180,7 +184,7 @@ All controls below are **[M]**. Each is cheap and can be demonstrated at the viv
 | SEC-2 | **Ownership on every instructor resource.** `require_owner($pdo, $lectureId)` is called by `live.php`, `end.php`, `summary.php` and `get_live_stats.php`. `moderate_question.php` does the same check through the question's lecture. The response is 401 if not logged in and 403 if not the owner (TC-13). |
 | SEC-3 | **CSRF.** The `$_SESSION['csrf']` token is created at login. Forms carry it as `<input type="hidden" name="csrf">`. `fetch` POSTs send it as an `X-CSRF-Token` header, read from `<meta name="csrf-token">`. It is checked with `hash_equals`. Every state change uses POST. |
 | SEC-4 | **Session hardening.** Before `session_start()`: set `session.use_strict_mode=1`; use the session name `PULSECLASS` and a dedicated save path, `sys_get_temp_dir()/pulseclass_sessions` (other XAMPP apps' 24-minute garbage collection must not delete PulseClass sessions; if the directory cannot be created, log it and fall back to the default); then call `session_set_cookie_params(['lifetime'=>0, 'path'=>APP_BASE_PATH.'/', 'httponly'=>true, 'samesite'=>'Lax'])`. Call `session_regenerate_id(true)` on login. Set `session.gc_maxlifetime` to 14400 (4 h), so a long lecture does not lose its voter tokens. Polling also keeps the session active. The `secure` flag is not set, because the demo runs on plain HTTP. |
-| SEC-5 | **Passwords.** Use `password_hash(PASSWORD_DEFAULT)` and `password_verify`. Passwords must be 8 or more characters. Login failures show one generic message. |
+| SEC-5 | **Passwords.** Use `password_hash(PASSWORD_DEFAULT)` and `password_verify`. Passwords must be 8 or more characters and at most 72 bytes (bcrypt ignores the rest, so longer ones are rejected with a message). Emails are trimmed and lowercased before they are stored or looked up. Login failures show one generic message, and an unknown email still runs `password_verify` against a dummy hash, so it takes as long as a wrong password. `password_needs_rehash` upgrades old hashes on login. **Accepted risk:** login and register carry no CSRF token (the token is created at login, and no extra session key is allowed), so a forged login form is possible; on a LAN demo this is low risk. |
 | SEC-6 | **XSS.** Store user text raw (trimmed). PHP views escape output with `htmlspecialchars(…, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` through an `e()` helper. **JavaScript renders all user data with `textContent` or `createElement`. Using `innerHTML` with user data is forbidden.** All API responses use a JSON content type. Test: `<img src=x onerror=alert(1)>` displays literally on both the student and instructor pages (TC-10). |
 | SEC-7 | **Server-issued voter tokens.** Tokens come from `bin2hex(random_bytes(32))`, one per lecture, stored only in `$_SESSION['voter_tokens']` and in DB rows. They are never accepted from the client, never returned and never displayed. |
 | SEC-8 | **Lecture-state enforcement.** `require_active_lecture()` runs on all three student write endpoints and returns 410 `LECTURE_ENDED`. Topic and question IDs are validated against the lecture (FR-3.4, FR-4.4). |

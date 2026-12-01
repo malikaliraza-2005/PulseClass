@@ -15,10 +15,10 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 ini_set('zend.exception_ignore_args', '1');
 
-if ($isApi) {
-    // API responses must be pure JSON: buffer stray output so it can be discarded.
-    ob_start();
-}
+// Buffer all output. API responses must be pure JSON, so stray output can be
+// discarded; pages can still be swapped for the generic 500 page when an error
+// happens after output has started (QA O-8), and redirects work after output.
+ob_start();
 
 if (!is_file(__DIR__ . '/../config.php')) {
     if ($isApi) {
@@ -154,6 +154,9 @@ if (is_dir($sessionDir) && is_writable($sessionDir)) {
 }
 unset($sessionDir);
 
+// Every page starts a session, so every response says no-store: the browser must not show
+// a cached instructor page after logout (Phase 2 D6). Set here so php.ini cannot change it.
+session_cache_limiter('nocache');
 session_set_cookie_params([
     'lifetime' => 0,
     'path'     => APP_BASE_PATH . '/',

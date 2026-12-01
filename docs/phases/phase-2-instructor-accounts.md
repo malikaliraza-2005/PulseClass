@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Analysis**: waiting on owner confirmation before code is written |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-2/instructor-accounts`. |
 | **Slices** | S1 |
 | **Goal** | An instructor can register, log in, see their (empty) dashboard and log out securely |
 | **Requirements** | FR-1.1, FR-1.2, FR-1.3 (empty state), SEC-3, SEC-4, SEC-5, SEO-3 |
@@ -15,6 +15,24 @@
 - [architecture.md](../architecture.md) §7.1 (auth) and §8 (SEC-3 to SEC-5)
 - [design.md](../design.md) §6.4 (dashboard), §6.7 (login and register), §10 (wording)
 - [api.md §3](../api.md#3-server-rendered-php-pages) (page routes)
+
+## Interfaces fixed before building
+- `includes/auth.php`: `current_instructor(): ?array` (`id`, `name`, `email` of the logged-in instructor, looked up once per request; `null` when logged out or when the row no longer exists), `require_login(): array` (returns that row; a page redirects to `login.php`, an API file gets 401 `UNAUTHENTICATED`), `login_instructor(int $id)`, `logout_instructor()`, `csrf_field(): string`, `csrf_check(): void` (403 page or 403 `CSRF_INVALID`), `forbidden_page(string $heading, string $message): never`. `require_owner()`, `voter_token()` and `require_active_lecture()` arrive with the phases that first use them.
+- `functions.php` gains `redirect(string $location): never` (302 and exit; pages only).
+- View variable **`$instructor`** (`?array`): when set, `header.php` shows the instructor navbar (name and the **Log out** form). Instructor pages set it from `require_login()`.
+- `forms.js` works on any `form.pc-validate` (with `novalidate`): on submit it marks invalid fields with `is-invalid` and `aria-invalid`, fills each field's `.invalid-feedback` from the field's `data-invalid-message`, and focuses the first invalid field. `data-match="<id>"` makes a field match another (password confirmation). A `button[data-pc-password-toggle="<id>"]` toggles that password field between hidden and shown.
+
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | The dashboard is built in full. **Open live**, **Summary** and **New lecture** link to pages that arrive in Phases 3 and 6, so they 404 until then (QA marks them not applicable). **End** and its modal are added in Phase 6, with `dashboard.js`. |
+| D2 | The navbar's instructor name is looked up per request by `current_instructor()` and passed to `header.php` as `$instructor`. No new `$_SESSION` key. |
+| D3 | A logged-in instructor who opens `login.php` or `register.php` is redirected to the dashboard. |
+| D4 | Passwords longer than 72 bytes are rejected with a clear message (bcrypt ignores the rest). |
+| D5 | When the email is not found, login still runs `password_verify` against a dummy hash, so a wrong email and a wrong password take the same time. |
+| D6 | Logged-in pages send `Cache-Control: no-store` (PHP's `nocache` session limiter, set explicitly in `init.php`). |
+| D7 | Login and register have no CSRF token, as the docs intend (the token is created at login and no new session key is allowed). The login-CSRF risk is accepted and recorded in `architecture.md` §8. |
 
 ## Tasks
 

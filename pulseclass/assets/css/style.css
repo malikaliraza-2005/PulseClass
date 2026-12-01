@@ -10,20 +10,26 @@
 
   --bs-body-font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
                          Roboto, "Noto Sans", "Noto Nastaliq Urdu", "Noto Sans Arabic", sans-serif;
-  --bs-body-color: var(--pc-ink);       --bs-body-bg: var(--pc-tray);
+  --bs-body-color: var(--pc-ink);       --bs-body-color-rgb: 27,36,51;  --bs-body-bg: var(--pc-tray);
+  --bs-emphasis-color: var(--pc-ink);   --bs-emphasis-color-rgb: 27,36,51;
   --bs-secondary-color: var(--pc-ink-muted);
   --bs-border-color: var(--pc-rule);    --bs-border-radius: 6px;
+  --bs-link-color: #1E4FB5;             --bs-link-hover-color: #1B2433;      /* .btn-link reads these */
   --bs-link-color-rgb: 30,79,181;       --bs-link-hover-color-rgb: 27,36,51;
   --bs-primary-rgb: 30,79,181;   --bs-success-rgb: 31,122,77;
   --bs-warning-rgb: 178,106,0;   --bs-danger-rgb: 194,49,43;  --bs-secondary-rgb: 138,148,163;
   --bs-form-invalid-color: var(--pc-attention); --bs-form-invalid-border-color: var(--pc-attention);
+  /* Alerts: text 7:1 or better on its tint */
+  --bs-success-text-emphasis: #14532F; --bs-success-bg-subtle: #E3F1EA; --bs-success-border-subtle: #A9D3BD;
+  --bs-danger-text-emphasis:  #8A1F1B; --bs-danger-bg-subtle:  #F9E4E3; --bs-danger-border-subtle:  #E8ABA8;
 }
 /* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
    Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px; btn-sm 14px x 1.5 + 2 x 10.5px + 2px = 44px;
    btn-lg keeps Bootstrap's .5rem: 20px x 1.5 + 16px + 2px = 48px. min-height is the fallback. */
 .btn { --bs-btn-font-weight: 600; --bs-btn-padding-y: .5625rem; --bs-btn-focus-box-shadow: none; min-height: 44px; }
-.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .65625rem; }
-.btn-lg, .btn-group-lg > .btn { --bs-btn-padding-y: .5rem; min-height: 48px; }
+.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .65625rem; --bs-btn-border-radius: var(--bs-border-radius); }
+.btn-lg, .btn-group-lg > .btn { --bs-btn-padding-y: .5rem; --bs-btn-border-radius: var(--bs-border-radius); min-height: 48px; }
+.btn-link { --bs-btn-disabled-color: #4F5B6B; }
 .btn-primary { --bs-btn-bg:#1E4FB5; --bs-btn-border-color:#1E4FB5;
                --bs-btn-hover-bg:#183F91; --bs-btn-hover-border-color:#183F91;
                --bs-btn-active-bg:#14347A; --bs-btn-active-border-color:#14347A;
@@ -59,6 +65,10 @@
 .list-group { --bs-list-group-bg: var(--pc-board); }
 .modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
 .toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
+.table      { --bs-table-bg: var(--pc-board); --bs-table-color: var(--pc-ink); }
+.badge      { --bs-badge-font-size: .875em; --bs-badge-font-weight: 600; }
+/* Form messages and helper text stay at body size: step -1 is for the anonymity line only (§4.2) */
+.invalid-feedback, .form-text { font-size: 1rem; }
 /* Bars: Bootstrap redeclares these on the component itself, so a :root value never applies (§4.4: 2px) */
 .progress, .progress-stacked { --bs-progress-bg: var(--pc-track); --bs-progress-border-radius: 2px; }
 :focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
@@ -176,6 +186,26 @@ html.pc-live { font-size: clamp(16px, 0.6vw + 10px, 20px); }
 .pc-fine {
   font-size: var(--pc-fs-fine);
   line-height: 1.5;
+}
+
+
+/* ----- Skip link (§11 structure). Bootstrap's visually-hidden-focusable shows it on focus. ----- */
+.pc-skip-link:focus {
+  display: inline-block;
+  margin: .5rem;
+  padding: .5rem 1rem;
+  background-color: var(--pc-board);
+}
+
+/* The wordmark links to the dashboard on instructor pages */
+a.pc-wordmark { text-decoration: none; }
+a.pc-wordmark:hover { text-decoration: underline; }
+
+
+/* ----- Lecture status badges (design.md §6.4). Active uses text-bg-success (#1F7A4D, white 5.4:1). ----- */
+.pc-badge-ended {
+  background-color: var(--pc-ink-muted);   /* white 6.9:1; graphite would be 3.1:1 */
+  color: #fff;
 }
 
 

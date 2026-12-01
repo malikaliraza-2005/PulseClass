@@ -8,7 +8,10 @@
  *   $meta        array   seo_head() keys: title, description, robots, canonical, og, jsonld
  *   $htmlClass   string  class for <html>, for example 'pc-live'
  *   $rootPath    string  relative path from the page to the app root ('' or '../')
- * All are optional. Requires e() from includes/functions.php (loaded by init.php).
+ *   $instructor  ?array  the logged-in instructor (from require_login()); when set, the
+ *                        header shows the instructor navbar with the name and Log out
+ * All are optional. Requires e() from includes/functions.php (loaded by init.php)
+ * and, when $instructor is set, csrf_field() from includes/auth.php.
  */
 
 $pageTitle = isset($pageTitle) ? (string) $pageTitle : '';
@@ -16,6 +19,7 @@ $pageScripts = (isset($pageScripts) && is_array($pageScripts)) ? $pageScripts : 
 $meta = (isset($meta) && is_array($meta)) ? $meta : [];
 $htmlClass = isset($htmlClass) ? trim((string) $htmlClass) : '';
 $rootPath = isset($rootPath) ? (string) $rootPath : '';
+$instructor = (isset($instructor) && is_array($instructor)) ? $instructor : null;
 
 if (!isset($meta['title']) || trim((string) $meta['title']) === '') {
     $meta['title'] = $pageTitle;
@@ -37,9 +41,21 @@ require_once __DIR__ . '/seo.php';
 <link rel="stylesheet" href="<?= e($rootPath . 'assets/css/style.css' . asset_version('assets/css/style.css')) ?>">
 </head>
 <body data-api-base="<?= e($rootPath) ?>api/">
+<a class="visually-hidden-focusable pc-skip-link" href="#main">Skip to main content</a>
 <header class="pc-site-header">
+<?php if ($instructor !== null): ?>
+    <nav class="container-xxl py-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-2" aria-label="Instructor">
+        <a class="pc-wordmark me-auto" href="<?= e($rootPath . 'instructor/dashboard.php') ?>">PulseClass</a>
+        <span class="text-body-secondary text-break"><?= e($instructor['name'] ?? '') ?></span>
+        <form method="post" action="<?= e($rootPath . 'instructor/logout.php') ?>" class="m-0">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-outline-primary">Log out</button>
+        </form>
+    </nav>
+<?php else: ?>
     <div class="container-xxl py-3">
         <span class="pc-wordmark">PulseClass</span>
     </div>
+<?php endif; ?>
 </header>
 <main id="main">

@@ -126,3 +126,30 @@ function asset_version(string $relPath): string
 
     return is_file($file) ? '?v=' . filemtime($file) : '';
 }
+
+/**
+ * Pages only: send a 302 to $location and stop (Post/Redirect/Get).
+ * $location is a relative URL such as 'dashboard.php' or 'login.php?registered=1',
+ * or an absolute path built from APP_BASE_PATH.
+ */
+function redirect(string $location): never
+{
+    // Drop any buffered output: a redirect has no body.
+    while (ob_get_level() > 0) {
+        if (!@ob_end_clean()) {
+            break;
+        }
+    }
+    header('Location: ' . $location, true, 302);
+    exit;
+}
+
+/**
+ * A POST field as a string. A missing field, or one sent as an array
+ * (name[]=x), gives ''. The value is not trimmed.
+ */
+function post_string(string $key): string
+{
+    $value = $_POST[$key] ?? '';
+    return is_string($value) ? $value : '';
+}

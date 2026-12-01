@@ -11,9 +11,9 @@ Findings left open at a phase gate. Medium findings need the owner's OK to be li
 | (known) | Low | `/pulseclass/api` without a slash gets Apache's HTML 301; `api/.htaccess` gets Apache's HTML 403 | Apache's own behaviour; nothing is exposed | Phase 7 |
 | UI-1-7 (part) | Low | Nav pills, badges and the `info` toast still use Bootstrap defaults | Themed when the phase that first uses them is built | Phases 2–6 |
 | UI-1-10 | Low | The Mono font is not preloaded, so the PIN may swap fonts | Only the PIN pages need it | Phase 3 (P3-5) |
-| UI-1-11 | Low | No skip link or `nav` landmark yet | The instructor navbar arrives in Phase 2 | Phase 2 (P2-4) |
+| UI-1-11 | Low | No skip link or `nav` landmark yet | The instructor navbar arrives in Phase 2 | **Closed** in Phase 2: skip link on every page, `nav` in the instructor header |
 | CODE-1-4 | Low | The login path in `api.js` is a constant | It is relative to `data-api-base`, as specified; no change needed | Closed (no action) |
 | CODE-1-10 | Low | Bootstrap's `textarea.form-control` rule overrides the 44 px `min-height`, so a one-row textarea is about 38 px | No textarea exists until the question form | Phase 3 (P3-5) / Phase 5a |
-| QA O-8 | Low | Pages rely on php.ini `output_buffering=4096`: an error after about 4 KB of output gives a truncated 200 page instead of the generic 500 (nothing leaks) | No real pages yet | Phase 2 (P2-1): `init.php` starts `ob_start()` for pages too |
-| UI-1-7 (rest) | Low | `btn-lg` corners 8 px and `btn-sm` 4 px (not 6 px), `.invalid-feedback` text 14 px, `.text-body` `#212529`, bare `.btn-link` `#0D6EFD` | None is used on a Phase 1 page; theme each when its first screen is built | Phase 2 (forms, links) |
+| QA O-8 | Low | Pages rely on php.ini `output_buffering=4096`: an error after about 4 KB of output gives a truncated 200 page instead of the generic 500 (nothing leaks) | No real pages yet | **Closed** in Phase 2: `init.php` buffers every request |
+| UI-1-7 (rest) | Low | `btn-lg` corners 8 px and `btn-sm` 4 px (not 6 px), `.invalid-feedback` text 14 px, `.text-body` `#212529`, bare `.btn-link` `#0D6EFD` | None is used on a Phase 1 page; theme each when its first screen is built | **Closed** in Phase 2 (theme layer; badges, table and alerts themed too) |
 | UI-1-13 | Low | `design.md` §5 said "three groups" but lists five | Fixed in the Gate 1 commit | Closed |
