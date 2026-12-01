@@ -58,7 +58,7 @@
 | Integration fixes | Lead Developer, logged and handed back to the owner if they are non-trivial |
 
 ## Gate 4 (exit criteria)
-- [ ] A phone vote appears on the projector within 3 s or less (TC-06). Simulated: max 2.2 s over 10 runs (QA). **Real phone: pending the owner.**
+- [x] A phone vote appears on the projector within 3 s or less (TC-06). Simulated: max 2.2 s over 10 runs (QA). **Real phone: passed (owner, 2026-12-01, phone on the same Wi-Fi).**
 - [x] The scores match the worked examples exactly (TC-05): 85, 32, 0 and "No votes yet" (QA; plus 39,711 combinations checked by the Code Reviewer).
 - [x] A re-vote never duplicates (TC-07). Cross-lecture and not-joined requests are rejected (TC-08, TC-15).
 - [x] `get_live_stats` takes under 300 ms (QA: median 36 ms, max 54 ms; regression run 10 ms).
