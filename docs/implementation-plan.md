@@ -1,6 +1,6 @@
 # Implementation Plan: Phases, Agents and Gates
 
-Status: Proposed · Date: 2026-12-01 · Execution: **Phase 0 done** (2026-12-01). **Phase 1 done** (2026-12-01). **Phase 2 done** (2026-12-01). **Phase 3 done** (2026-12-01). **Phase 4: analysis**, waiting on owner confirmation before code is written
+Status: Proposed · Date: 2026-12-01 · Execution: **Phase 0 done** (2026-12-01). **Phase 1 done** (2026-12-01). **Phase 2 done** (2026-12-01). **Phase 3 done** (2026-12-01). **Phase 4 in progress** on branch `phase-4/core-loop`
 
 This plan breaks the work into **9 phases** (Phase 0 to Phase 8). Each phase delivers one or more complete vertical slices:
 
@@ -91,7 +91,7 @@ Each phase has its own file in [phases/](phases/). Every phase file lists the ph
 | 1 | [Foundation](phases/phase-1-foundation.md) | S0 | DB, `includes/`, theme, fonts, SEO head | Smoke checks | **Done** (2026-12-01) |
 | 2 | [Instructor accounts](phases/phase-2-instructor-accounts.md) | S1 | Register, login, dashboard, logout | TC-01 | **Done** (2026-12-01) |
 | 3 | [Create lecture and student join](phases/phase-3-create-and-join.md) | S2, S3 | Create a lecture; PIN, URL and QR; a phone joins | TC-02, 03, 04 | **Done** (2026-12-01) |
-| 4 | [Core loop](phases/phase-4-core-loop.md) | S4 | Vote → Confusion Map in 3 s or less | TC-05 to 08, 15 | **Analysis**: waiting on owner confirmation |
+| 4 | [Core loop](phases/phase-4-core-loop.md) | S4 | Vote → Confusion Map in 3 s or less | TC-05 to 08, 15 | **In progress** |
 | 5 | [Questions, upvotes, moderation](phases/phase-5-questions.md) | S5, S6, S7 | Ask, upvote, answer or hide | TC-09 to 13 | Not started |
 | 6 | [End lecture and summary](phases/phase-6-end-and-summary.md) | S8 | End, lock, printable summary | TC-14, 16 | Not started |
 | 7 | [Hardening and full audits](phases/phase-7-hardening.md) | S9 | Release candidate | TC-01 to 17 | Not started |

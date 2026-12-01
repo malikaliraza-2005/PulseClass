@@ -21,7 +21,7 @@ See [ADR-0001](decisions/0001-vanilla-stack-no-frameworks.md) and [ADR-0007](dec
 | **HTML5** | Page structure and native form validation | All `.php` pages | Semantic `header`/`nav`/`main`/`section`/`footer`; forms using `required`, `maxlength`, `minlength`, `pattern`, `type="email"`, `type="password"`; `data-*` attributes that pass IDs to JS; `aria-pressed` and `aria-live`; `<meta name="viewport">`; `<meta name="csrf-token">` |
 | **CSS3** (custom) | Visual identity beyond Bootstrap: band colours, motion, responsive and print layouts | `assets/css/style.css` (required, loaded on every page after Bootstrap) | The required CSS deliverables in §3 |
 | **Bootstrap 5** | Layout grid and UI components | All pages | `container`/`row`/`col-*`, `navbar`, `card`, `progress`/`progress-bar` with `bg-success`/`bg-warning`/`bg-danger`/`bg-secondary`, `btn-group` and `btn-lg`, `list-group`, `badge`, `collapse` ("Answered (n)"), `modal` (end-lecture confirmation), `toast`, `alert`, `table`, `spinner-border`, form validation classes (`was-validated`, `is-invalid`, `invalid-feedback`) |
-| **JavaScript** | Everything asynchronous and dynamic in the browser | `assets/js/*.js` | A `fetch` wrapper (`api.js`) handling JSON, the CSRF header and error codes; `setTimeout` polling chains (3 s / 5 s); DOM rendering with `createElement` + `textContent`; `localStorage` restore of selected votes and upvotes; live character counter; "Add topic" / "Remove topic" fields (3–6); QR rendering; Bootstrap toast and modal driven through the JS API; client-side form validation |
+| **JavaScript** | Everything asynchronous and dynamic in the browser | `assets/js/*.js` | A `fetch` wrapper (`api.js`) handling JSON, the CSRF header and error codes; `setTimeout` polling chains (2.5 s / 5 s); DOM rendering with `createElement` + `textContent`; `localStorage` restore of upvotes (votes are restored by the server); live character counter; "Add topic" / "Remove topic" fields (3–6); QR rendering; Bootstrap toast and modal driven through the JS API; client-side form validation |
 | **PHP 8** | Server-rendered pages, the JSON API, security and business logic | `*.php`, `includes/`, `api/` | Sessions and cookie hardening; PDO prepared statements; `password_hash`/`password_verify`; `random_int` (PIN) and `random_bytes` (voter and CSRF tokens); `htmlspecialchars` in views; shared `header.php`/`footer.php` includes; JSON input and output helpers; score and band computation; summary computation |
 | **MySQL** | Persistence and integrity | `sql/schema.sql`, queries in PHP | 6 InnoDB tables with foreign keys, `UNIQUE` constraints and `ENUM`s; upsert (`ON DUPLICATE KEY UPDATE`); `INSERT IGNORE`; a `LEFT JOIN` + `SUM`/`COUNT` aggregate; transactions |
 
@@ -90,8 +90,8 @@ pulseclass/
 │   │   ├── api.js             # apiRequest(): fetch + JSON + CSRF header + error codes + 401 redirect; showToast()
 │   │   ├── forms.js           # Client-side validation (form.pc-validate), password Show toggle,
 │   │   │                      # PIN paste clean-up (data-pc-code); CSS shows the PIN in uppercase
-│   │   ├── student.js         # Voting, questions, counter, upvotes, 5 s poll, localStorage restore
-│   │   ├── live.js            # 3 s poll, Confusion Map rendering, moderation, QR
+│   │   ├── student.js         # Voting, questions, counter, upvotes, 5 s poll, localStorage restore of upvotes
+│   │   ├── live.js            # 2.5 s poll, Confusion Map rendering, moderation, QR
 │   │   ├── create.js          # Add/remove topic fields (3–6), duplicate-topic check
 │   │   └── dashboard.js       # Fills the end-lecture modal's hidden lecture_id
 │   └── vendor/
@@ -147,7 +147,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 5. It finishes with `json_ok($data)` or `json_error($http, $code, $message)`. Both helpers exit.
 
 ### 6.3 Polling (browser)
-- The instructor's `live.js` polls `get_live_stats` every 3 s, and the student's `student.js` polls `get_questions` every 5 s.
+- The instructor's `live.js` polls `get_live_stats` every 2.5 s (Phase 4 D1), and the student's `student.js` polls `get_questions` every 5 s.
 - Both use **`setTimeout` chaining**: the next poll is scheduled only after the current one settles, never with `setInterval`.
 - Polling stops when the response says the lecture has ended.
 - On a network error, the page shows one toast and keeps polling. See [ADR-0003](decisions/0003-polling-not-websockets.md).

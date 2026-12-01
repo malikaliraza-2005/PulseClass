@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Analysis**: waiting on owner confirmation before code is written |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D5 below). Branch: `phase-4/core-loop`. |
 | **Slices** | S4 |
 | **Goal** | A student taps a vote, and within 3 s the instructor's projected Confusion Map shows the correct score, band, bar and breakdown. This is the product's core value. |
 | **Requirements** | FR-2.3 (votes), FR-3.1 to FR-3.4, FR-5.1 to FR-5.4, SEC-2, SEC-8, NFR-1, NFR-3, NFR-9, CSS-2, CSS-3, CSS-4 |
@@ -16,6 +16,23 @@
 - [database.md](../database.md) §6.1 to §6.4 (canonical queries)
 - [design.md](../design.md) §6.3 (Confusion Map), §7.1 to §7.3, §7.9, §4.5 (motion), §8 (states)
 - [ADR-0003](../decisions/0003-polling-not-websockets.md), [ADR-0005](../decisions/0005-null-score-for-zero-votes.md)
+
+## Interfaces fixed before building
+- `functions.php`: `compute_score(int $u, int $c, int $l): ?int` and `band_for(?int $score): string` (`good`, `watch`, `attention`, `none`), exactly as requirements.md §3.1 and §3.2; `VOTE_LEVELS` maps each stored level to its weight.
+- `auth.php`: `require_joined(int $lectureId): string` returns the voter token or ends with 403 `NOT_JOINED` (API); `require_active_lecture(array $lecture)` ends with 410 `LECTURE_ENDED` (API) when it is not active.
+- `lectures.php`: `find_lecture(PDO, int)`, `topic_stats(PDO, int)` (database.md §6.1, scored with `compute_score()`/`band_for()`), `active_voters(PDO, int)` (§6.2), `voter_votes(PDO, int, string)` (the student's own levels per topic, for D2).
+- `api/submit_feedback.php` and `api/get_live_stats.php` exactly as api.md §2.1 and §2.5.
+- `join.php` renders each topic's vote group: `.pc-vote-group[data-topic-id]` with three `button[data-level]`, `aria-pressed` set from the server (D2). `live.php` exposes `data-poll-ms` on `<body>` (D1) and renders `#pc-status` and `#pc-voters`.
+
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | The instructor poll runs every **2.5 s** (was 3 s), so a vote shows on the projector within 3 s, request time included. FR-5.1 AC1 and the docs are updated. |
+| D2 | A student's votes are restored from the server: `join.php` marks the pressed buttons from that browser's own `feedback` rows (the token stays on the server). `localStorage` is not used for votes; Phase 5 still uses it for upvotes. FR-2.3 is updated. |
+| D3 | `get_live_stats` is built in full now; its `questions` and `answered` lists are empty until Phase 5. The live questions panel arrives in Phase 5. |
+| D4 | The status line ("Updated 10:42:05" / "Reconnecting…") and "Voters: N" sit beside the lecture title on the live page; **End lecture** joins them in Phase 6. |
+| D5 | TC-06 and the Gate 4 phone check use the owner's phone voting while the live page is open on the laptop or projector. |
 
 ## Tasks
 

@@ -83,9 +83,9 @@ Fields: name (1–100 characters), email (valid format, 100 characters or fewer,
 - AC5: A student endpoint called for a lecture that has no token in the session returns 403 `NOT_JOINED`. JS shows a toast asking the student to reopen the join link (TC-15).
 
 **FR-2.3 Restore UI after refresh [S]**
-- AC1: After each successful vote, JS saves `{"<topic_id>": "<understanding_level>"}` under `localStorage['pulse_votes_<CODE>']`. After each successful upvote, it saves the question ID in a JSON array under `localStorage['pulse_upvoted_<CODE>']`.
-- AC2: On load, the page re-applies `.active` and `aria-pressed="true"` to the saved vote buttons and disables saved upvote buttons.
-- AC3: `localStorage` is only a UI hint. If it is cleared, the server still holds the true vote, and a re-vote updates that vote.
+- AC1: Votes: `join.php` renders each topic's vote buttons with `.active` and `aria-pressed="true"` on the level this browser session last voted, read from its own `feedback` rows (Phase 4 D2). Nothing about votes is kept in `localStorage`.
+- AC2: Upvotes: after each successful upvote, JS saves the question ID in a JSON array under `localStorage['pulse_upvoted_<CODE>']`, and on load disables the saved upvote buttons.
+- AC3: `localStorage` is only a UI hint. If it is cleared, the server still holds the truth: a re-vote updates the vote, and a repeat upvote is not counted (TC-12).
 
 ### Module 3: Pulse voting
 
@@ -139,7 +139,7 @@ This one table is the single source for labels, stored values and weights.
 ### Module 5: Confusion Map (instructor live view)
 
 **FR-5.1 Instructor polling [M]**
-- AC1: `live.js` calls `GET api/get_live_stats.php?lecture_id=` every 3 s using `setTimeout` chaining. One response carries the topics, open questions, answered questions, lecture status and `active_voters`.
+- AC1: `live.js` calls `GET api/get_live_stats.php?lecture_id=` every 2.5 s using `setTimeout` chaining (Phase 4 D1: so a vote shows within 3 s, request time included). One response carries the topics, open questions, answered questions, lecture status and `active_voters`.
 - AC2: On a 401 response, the page redirects to `login.php`.
 - AC3: On a network error, the page shows one "Connection lost, retrying…" toast and keeps polling. When a poll succeeds again, it shows a "Reconnected" toast.
 - AC4: If `status` is `ended`, polling stops and the page links to the summary.

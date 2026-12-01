@@ -122,7 +122,7 @@ Success 200:
 Errors: 400 (`lecture_id` missing or not a positive integer), 403 `NOT_JOINED`, 404 `NOT_FOUND`, 405, 500.
 
 ### 2.5 `GET api/get_live_stats.php?lecture_id=12`
-This endpoint is the instructor poll, called every 3 s.
+This endpoint is the instructor poll, called every 2.5 s (Phase 4 D1).
 - It returns all topics ([database.md §6.1](database.md#61-per-topic-aggregate-confusion-map-summary) plus `compute_score()` and `band_for()`), the open questions (§6.7), up to 50 answered questions (§6.8) and `active_voters` (§6.2).
 - Hidden questions are never returned.
 - The topic and score values below are the worked examples from [requirements.md §3.4](requirements.md#34-worked-examples-these-are-acceptance-tests-tc-05).
