@@ -39,5 +39,8 @@
 - [ ] The full flow works: create, join, vote, ask, moderate, end, summary.
 - [ ] No open Critical or High findings. Docs synced, and the owner approves.
 
+## Carried in from Phase 5
+- **SEC-5-4:** API JSON is sent with `JSON_UNESCAPED_SLASHES`, so a stored `</script>` appears literally in responses. That is safe as `application/json` with `nosniff`, but the summary must never inline API JSON (or `json_encode` of user text) inside a `<script>` block. If it ever has to, encode with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`.
+
 ## Carried in from Phase 4
 - **SEC-4-2:** `submit_feedback` checks that the lecture is active and then writes, with no lock between them, so a vote racing **End lecture** can land just after `ended_at`. When `end.php` is built, either make the vote insert conditional on the lecture still being active, or record the race as accepted.

@@ -217,6 +217,7 @@
 
     const body = document.createElement('div');
     const text = document.createElement('p');
+    text.dir = 'auto';   // Urdu questions read right to left, isolated per item (QA-5-2, SEC-5-1)
     text.className = 'pc-question-text mb-0';
     body.appendChild(text);
 

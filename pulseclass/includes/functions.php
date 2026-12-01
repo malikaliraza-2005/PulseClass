@@ -202,6 +202,21 @@ function clean_text(string $value): string
 }
 
 /**
+ * Whether cleaned text can be read (SEC-5-1). It must have at least one visible character
+ * (not a space, control, format character, combining mark or Hangul filler), no control
+ * characters other than tab and line breaks, and no bidi embedding, override or isolate
+ * controls (U+202A to U+202E, U+2066 to U+2069), which can reverse what is shown. The text
+ * is still stored raw (ADR-0006); this only decides whether it is accepted.
+ */
+function is_readable_text(string $text): bool
+{
+    if (preg_match('/[^\p{C}\p{Z}\p{M}\s\x{3164}\x{115F}\x{1160}\x{FFA0}]/u', $text) !== 1) {
+        return false;
+    }
+    return preg_match('/[\x{0000}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}\x{007F}-\x{009F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $text) !== 1;
+}
+
+/**
  * An email as it is stored and looked up (SEC-5): cleaned and lowercased.
  */
 function normalize_email(string $value): string

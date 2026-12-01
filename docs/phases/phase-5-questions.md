@@ -43,6 +43,13 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 - Built: `api/submit_question.php`, `api/get_questions.php` (with `upvoted`, D1), `voter_upvoted_ids()` and `QUESTION_MAX_CHARS` in `includes/lectures.php`; the Topics / Questions tabs, form, counter and feed in `join.php` and `student.js`; the read-only questions panel in `live.php` and `live.js`, on a new `.pc-live-grid` layout.
 - Lead checks: 36/36 API checks (TC-09 including emoji and 201 characters, TC-10, TC-11, the check order, cross-lecture, ended, no token in any response or page); browser smoke at 360, 800, 1366 and 1920 (literal `<img>` text, tab targets below the sticky bar, counter red at 180, post and 429 flows, no JS errors); six-row budget re-measured over the LAN address: 754 px at 1366×768, bar width 820 px, as in Phase 4.
 
+### 5a review (2026-12-01)
+| Review | Result |
+| --- | --- |
+| QA ([report](../reviews/qa-phase-5.md)) | 26 pass, 0 fail. QA-5-1 (Low, emoji count twice in the browser): open question Q11, default keep `maxlength`. QA-5-2 (Info, Urdu shown left to right): fixed with `dir="auto"`. QA-5-3 (Info, questions start low at 1366×768): D7, accepted. The §9.2 focus check is re-run with the real upvote button in 5b. |
+| Security ([report](../reviews/security-phase-5.md)) | 0 Critical, High or Medium. SEC-5-1 (Low, invisible-only or bidi-override questions): fixed, `is_readable_text()` rejects them with 400. SEC-5-2 (Low, nothing past 50 open questions is shown): open question Q10, default accept. SEC-5-3 (Info): the 429 message now uses the same constant. SEC-5-4 (Info): carried to Phase 6. |
+| Lead re-test | 36/36 API checks; 13/13 `is_readable_text()` cases; the six SEC-5-1 payloads now get 400. |
+
 ## 5b: Upvote (S6)
 
 | ID | Task | Agent | Group | Files |

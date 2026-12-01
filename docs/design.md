@@ -532,7 +532,7 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Question button / toast | "Post" / "Question posted" |
 | Upvote (accessible name) | "Upvote. 7 votes" / "Upvoted. 8 votes" |
 | Throttle | "Please wait 30 seconds between questions." (fixed by FR-4.2), as a toast; the typed text stays |
-| Question errors | Empty: "Enter a question." (inline). 400: "Enter a question of 1 to 200 characters." (inline). Other: toast "Your question didn't go through. Try again." |
+| Question errors | Empty: "Enter a question." (inline). 400: "Enter a question of 1 to 200 characters, using visible text." (inline). Other: toast "Your question didn't go through. Try again." |
 | Question tabs (student) | "Topics" / "Questions" plus a count badge, in the sticky bar under the code line |
 | Question counts | "▲ 7" on screen; "7 upvotes" ("1 upvote") for screen readers |
 | Ended (student) | "This session has ended. Thanks for taking part." |

@@ -26,7 +26,7 @@
   const QUESTION_ERROR_DEFAULT = "Your question didn't go through. Try again.";
   const QUESTION_TOO_FAST = 'Please wait 30 seconds between questions.';
   const QUESTION_EMPTY = 'Enter a question.';
-  const QUESTION_INVALID = 'Enter a question of 1 to 200 characters.';
+  const QUESTION_INVALID = 'Enter a question of 1 to 200 characters, using visible text.';
   const COUNTER_WARN_AT = 180;   // FR-4.1 AC1
 
   let ended = false;
@@ -287,6 +287,7 @@
     li.setAttribute('data-question-id', String(id));
 
     const text = document.createElement('p');
+    text.dir = 'auto';   // Urdu questions read right to left, isolated per item (QA-5-2, SEC-5-1)
     text.className = 'pc-question-text mb-2';
 
     const foot = document.createElement('div');

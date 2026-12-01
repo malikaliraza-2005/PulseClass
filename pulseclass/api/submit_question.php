@@ -29,6 +29,9 @@ $length = mb_strlen($text, 'UTF-8');
 if ($length < 1 || $length > QUESTION_MAX_CHARS) {
     json_error(400, 'INVALID_INPUT', 'question_text must be 1 to ' . QUESTION_MAX_CHARS . ' characters.');
 }
+if (!is_readable_text($text)) {   // SEC-5-1
+    json_error(400, 'INVALID_INPUT', 'question_text must contain visible text and no control characters.');
+}
 
 $pdo = db();
 $lecture = find_lecture($pdo, $lectureId);
@@ -48,7 +51,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$lectureId, $voterToken]);
 if ((int) $stmt->fetchColumn() > 0) {
-    json_error(429, 'TOO_FAST', 'Please wait 30 seconds between questions.');
+    json_error(429, 'TOO_FAST', 'Please wait ' . QUESTION_THROTTLE_SECONDS . ' seconds between questions.');   // SEC-5-3
 }
 
 $stmt = $pdo->prepare('INSERT INTO questions (lecture_id, voter_token, question_text) VALUES (?, ?, ?)');

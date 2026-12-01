@@ -117,7 +117,8 @@ This one table is the single source for labels, stored values and weights.
 
 **FR-4.1 Submit a question [M]**
 - AC1: The textarea has `maxlength="200"` and a live JS counter `n/200`, which turns `text-danger` at 180 characters or more.
-- AC2: The server trims the text, then rejects empty text, and text longer than 200 characters as measured by `mb_strlen($t, 'UTF-8')`, with 400 `INVALID_INPUT`.
+- AC2: The server trims the text, then rejects empty text, and text longer than 200 characters as measured by `mb_strlen($t, 'UTF-8')`, with 400 `INVALID_INPUT`. It also rejects text with no visible character, or with control characters other than tab and line breaks, or with bidi embedding, override or isolate controls (`is_readable_text()`, SEC-5-1). The text that is accepted is still stored raw (AC3).
+- AC2a: Question text is shown with `dir="auto"`, so an Urdu question reads right to left and cannot change the direction of anything outside its own item (QA-5-2).
 - AC3: The text is stored raw (trimmed), with **no** `strip_tags` or HTML-encoding on input. A question like "Why does `<br>` break my form?" is stored exactly as typed (TC-09, TC-10).
 - AC4: The question is stored with `lecture_id`, the session voter token and `status='open'`. On success, JS clears the textarea, shows a toast and refreshes the list immediately.
 
