@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Not started |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-6/end-and-summary`. |
 | **Slices** | S8 |
 | **Goal** | The instructor ends the lecture, which locks all student input, and gets a correct, printable post-lecture summary. The full product flow then works end to end. |
 | **Requirements** | FR-1.3 (End modal), FR-1.7, FR-6.3, CSS-5, SEO-3 |
@@ -14,6 +14,18 @@
 - [requirements.md](../requirements.md) FR-1.7, FR-6.3, §3.3 (overall score), §3.4 (summary example)
 - [database.md §6.10](../database.md#610-end-lecture) (end-lecture query)
 - [design.md](../design.md) §6.6 (summary and print), §7.11 (end modal), §8 (ended states)
+
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | **End lecture** is on the live page (title row, Phase 4 D4) with its own modal and a fixed `lecture_id`, which needs no JS, and on the dashboard for active lectures, where one shared modal is filled by `dashboard.js`. Both use the §7.11 wording, with **Keep running** focused by default. |
+| D2 | **SEC-4-2 accepted.** A student write racing End can land just after `ended_at`; it cannot be told apart from one just before, and TC-14 (every write after the end gets 410) holds. No lock is added to the student endpoints. |
+| D3 | The interim alert reads "Interim results. The lecture is still running." (design.md §6.6); FR-6.3 AC1 is updated. An interim summary shows "Started 10:00, still running" instead of a duration. |
+| D4 | The summary lists the 50 most upvoted open questions (as elsewhere, Q10). The heading shows the real total, "Unanswered questions (n)", with "Answered 5. Hidden 1."; above 50 a note reads "Showing the 50 most upvoted." |
+| D5 | Times are the server's: "30 Nov 2026, 10:00–10:52 (52 min)"; both dates when the end is on another day; "less than a minute" under one minute. |
+| D6 | The print footer (title and code) is a print-only block with `position: fixed; bottom: 0`, so Chrome repeats it on every page. |
+| D7 | A GET to `end.php` ends nothing and redirects to the dashboard, as `logout.php` does. |
 
 ## Tasks
 
@@ -43,4 +55,4 @@
 - **SEC-5-4:** API JSON is sent with `JSON_UNESCAPED_SLASHES`, so a stored `</script>` appears literally in responses. That is safe as `application/json` with `nosniff`, but the summary must never inline API JSON (or `json_encode` of user text) inside a `<script>` block. If it ever has to, encode with `JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`.
 
 ## Carried in from Phase 4
-- **SEC-4-2:** `submit_feedback` checks that the lecture is active and then writes, with no lock between them, so a vote racing **End lecture** can land just after `ended_at`. When `end.php` is built, either make the vote insert conditional on the lecture still being active, or record the race as accepted.
+- **SEC-4-2:** `submit_feedback` checks that the lecture is active and then writes, with no lock between them, so a vote racing **End lecture** can land just after `ended_at`. **Accepted (D2).**

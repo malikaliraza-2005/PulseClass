@@ -196,7 +196,7 @@ Errors: 400 `INVALID_INPUT`, 401, 403 `CSRF_INVALID`, 403 `FORBIDDEN`, 404, 405,
 | `instructor/dashboard.php` | GET | login | none | Lecture table |
 | `instructor/create.php` | GET, POST | login (+ CSRF on POST) | `title`, `topics[]`, `csrf` | 302 `live.php?lecture_id=`, or the form again with errors |
 | `instructor/live.php` | GET | owner | `lecture_id` | Live page; 302 to summary if ended |
-| `instructor/end.php` | POST | owner + CSRF | `lecture_id`, `csrf` | 302 `summary.php?lecture_id=` |
+| `instructor/end.php` | POST | owner + CSRF | `lecture_id`, `csrf` | 302 `summary.php?lecture_id=` (also when it had already ended). A GET ends nothing: 302 `dashboard.php` (Phase 6 D7) |
 | `instructor/summary.php` | GET | owner | `lecture_id` | Summary page |
 
 - On pages, a missing login redirects to `login.php`.

@@ -176,7 +176,7 @@ Visual specification for this module: [design.md](design.md).
 
 **FR-6.3 Post-lecture summary [M]**
 `summary.php?lecture_id=` (owner only) is computed on demand from existing tables. Nothing is stored. It shows:
-- AC1 (header): title, PIN, created and ended times, duration (`ended_at − created_at` in minutes), and the number of voters. If the lecture is still active, an alert reads "Interim results — lecture still active".
+- AC1 (header): title, PIN, created and ended times, duration (`ended_at − created_at` in minutes), and the number of voters. If the lecture is still active, an alert reads "Interim results. The lecture is still running." and the header shows the start time with "still running" instead of a duration (Phase 6 D3).
 - AC2 (overall comprehension): the vote-weighted score across all topics (§3.3), with its band, or "No data" if nobody voted.
 - AC3 (lowest two topics): topics with at least one vote, ordered by score ascending, then lost votes descending, then `id` ascending. Fewer than two are shown if fewer topics have votes.
 - AC4 (per-topic table): understood, confused, lost, total, score and band for each topic. A topic with no votes shows "No votes yet".

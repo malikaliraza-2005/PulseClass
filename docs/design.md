@@ -463,7 +463,10 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
   - Every colour is printed as black, and each band word is kept.
   - Tables use `break-inside: avoid` and repeat their header row with `thead { display: table-header-group }`.
   - The page footer carries the lecture title and code.
-- **Interim state:** if the lecture is still active, an `alert-warning` at the top reads "Interim results. The lecture is still running."
+- **Interim state:** if the lecture is still active, an `alert-warning` at the top reads "Interim results. The lecture is still running." The header line reads "Started 10:00, still running" instead of a time range (Phase 6 D3).
+- **Times (Phase 6 D5):** the server's clock, "30 Nov 2026, 10:00–10:52 (52 min)"; when the end is on another day, both dates; "less than a minute" under one minute.
+- **Questions (Phase 6 D4):** at most the 50 most upvoted open questions; the heading count is the real total, and above 50 a note reads "Showing the 50 most upvoted."
+- **Print footer (Phase 6 D6):** a print-only block with the title and code, `position: fixed; bottom: 0`, so it repeats on each page.
 
 ### 6.7 `login.php`, `register.php`
 - These are a narrow left-aligned form column with plain labels above the inputs. The password field has a **Show** toggle button: its label stays "Show", and `aria-pressed` plus the filled (`.active`) style show the state.
@@ -546,6 +549,7 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Moderation buttons / toast | "Mark answered" → toast "Marked answered"; "Hide" → toast "Question hidden". Errors: 403 `CSRF_INVALID` "Your page expired. Reload and try again."; network "Connection lost, retrying…"; other "That didn't go through. Try again."; 404 (the question is gone): no toast, the item leaves |
 | End | button "End lecture", modal "End this lecture?", toast none (redirects) |
 | Summary sections | "Overall comprehension", "Re-teach first", "All topics", "Unanswered questions (n)" |
+| Summary empty parts | Re-teach first with no voted topic: "No topic has votes yet." No open questions: "No questions were asked." when none were asked, else "No unanswered questions." Above 50 open: "Showing the 50 most upvoted." |
 | Localhost warning | "Phones can't reach localhost. Open this page using your laptop's network address, for example http://192.168.1.20/pulseclass/." |
 | Generic 500 | "Something went wrong on the server. Try again." |
 | CSRF | "Your page expired. Reload and try again." (fixed by Module 7) |
