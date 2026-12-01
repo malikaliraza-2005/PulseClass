@@ -34,11 +34,7 @@ function json_send(int $http, array $envelope): never
 
     // Discard anything buffered (stray echo, whitespace, a BOM) so nothing
     // can precede the JSON envelope.
-    while (ob_get_level() > 0) {
-        if (!@ob_end_clean()) {
-            break;
-        }
-    }
+    discard_output();
 
     if (!headers_sent()) {
         http_response_code($http);
@@ -135,13 +131,29 @@ function asset_version(string $relPath): string
 function redirect(string $location): never
 {
     // Drop any buffered output: a redirect has no body.
+    discard_output();
+    header('Location: ' . $location, true, 302);
+    exit;
+}
+
+/**
+ * Throw away everything buffered so far (all output-buffer levels).
+ */
+function discard_output(): void
+{
     while (ob_get_level() > 0) {
         if (!@ob_end_clean()) {
             break;
         }
     }
-    header('Location: ' . $location, true, 302);
-    exit;
+}
+
+/**
+ * True when the request is a POST.
+ */
+function is_post(): bool
+{
+    return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 }
 
 /**
@@ -152,4 +164,27 @@ function post_string(string $key): string
 {
     $value = $_POST[$key] ?? '';
     return is_string($value) ? $value : '';
+}
+
+/**
+ * User text as it is stored (ADR-0006: raw, trimmed). Invalid UTF-8 gives ''
+ * (MariaDB would otherwise store it as '?' without an error). Unicode spaces,
+ * including no-break, ideographic and zero-width spaces and the BOM, are trimmed
+ * from both ends, so a "blank" value is caught by the empty check.
+ */
+function clean_text(string $value): string
+{
+    if (!mb_check_encoding($value, 'UTF-8')) {
+        return '';
+    }
+    $trimmed = preg_replace('/^[\s\p{Z}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+|[\s\p{Z}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+$/u', '', $value);
+    return is_string($trimmed) ? $trimmed : '';
+}
+
+/**
+ * An email as it is stored and looked up (SEC-5): cleaned and lowercased.
+ */
+function normalize_email(string $value): string
+{
+    return mb_strtolower(clean_text($value), 'UTF-8');
 }

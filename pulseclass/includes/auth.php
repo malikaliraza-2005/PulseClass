@@ -48,6 +48,16 @@ function current_instructor(): ?array
 }
 
 /**
+ * Login and register only (Phase 2 D3): a logged-in instructor goes to the dashboard.
+ */
+function redirect_if_logged_in(): void
+{
+    if (current_instructor() !== null) {
+        redirect('dashboard.php');
+    }
+}
+
+/**
  * Guard for every instructor page and endpoint. Returns the logged-in
  * instructor. Logged out: a page redirects to login.php, an API file
  * ends with 401 UNAUTHENTICATED (FR-1.2 AC4).
@@ -138,11 +148,7 @@ function csrf_check(): void
  */
 function forbidden_page(string $heading, string $message): never
 {
-    while (ob_get_level() > 0) {
-        if (!@ob_end_clean()) {
-            break;
-        }
-    }
+    discard_output();
     ob_start();
     http_response_code(403);
 
@@ -151,6 +157,7 @@ function forbidden_page(string $heading, string $message): never
     $meta = ['title' => $heading, 'robots' => 'noindex,nofollow'];
     $instructor = current_instructor();
     $pageScripts = [];
+    $showAnonymityNote = false;
 
     require __DIR__ . '/header.php';
     ?>

@@ -1,10 +1,11 @@
 /* PulseClass form helpers (architecture.md §4; design.md §6.7).
  *
  * - form.pc-validate (with novalidate): checks the HTML constraints on submit, marks
- *   invalid fields with is-invalid and aria-invalid, fills each field's .invalid-feedback
- *   from its data-invalid-message, and focuses the first invalid field. After a failed
- *   submit, fields are re-checked as the user types. PHP is the authority; this is only
- *   a convenience.
+ *   invalid fields with is-invalid and aria-invalid, and focuses the first invalid field.
+ *   The message goes into the element named by the field's data-feedback (an id): an
+ *   empty required field uses data-missing-message, anything else data-invalid-message
+ *   (falling back to each other). After a failed submit, fields are re-checked as the
+ *   user types. PHP is the authority; this is only a convenience.
  * - data-match="<id>" on a field: it must equal that field (password confirmation).
  * - button[data-pc-password-toggle="<id>"] (rendered hidden, aria-pressed="false"): shows or
  *   hides that password field. Without JS the button stays hidden.
@@ -13,26 +14,34 @@
   'use strict';
 
   function feedbackFor(field) {
-    var id = field.getAttribute('data-feedback');
+    const id = field.getAttribute('data-feedback');
     return id ? document.getElementById(id) : null;
   }
 
   function checkMatch(field) {
-    var otherId = field.getAttribute('data-match');
+    const otherId = field.getAttribute('data-match');
     if (!otherId) {
       return;
     }
-    var other = document.getElementById(otherId);
-    var mismatch = other !== null && field.value !== '' && field.value !== other.value;
+    const other = document.getElementById(otherId);
+    const mismatch = other !== null && field.value !== '' && field.value !== other.value;
     field.setCustomValidity(mismatch ? 'mismatch' : '');
+  }
+
+  function messageFor(field) {
+    const missing = field.getAttribute('data-missing-message');
+    const invalid = field.getAttribute('data-invalid-message');
+    if (field.validity.valueMissing) {
+      return missing || invalid;
+    }
+    return invalid || missing;
   }
 
   function showState(field) {
     checkMatch(field);
-    var valid = field.checkValidity();
-    var feedback = feedbackFor(field);
+    const feedback = feedbackFor(field);
 
-    if (valid) {
+    if (field.checkValidity()) {
       field.classList.remove('is-invalid');
       field.removeAttribute('aria-invalid');
       // Clear the old message so aria-describedby never reads a fixed error.
@@ -44,7 +53,7 @@
 
     field.classList.add('is-invalid');
     field.setAttribute('aria-invalid', 'true');
-    var message = field.getAttribute('data-invalid-message');
+    const message = messageFor(field);
     if (feedback !== null && message) {
       feedback.textContent = message;
     }
@@ -59,11 +68,12 @@
   }
 
   function setUpForm(form) {
-    var submitted = false;
+    let submitted = false;
+    const button = form.querySelector('button[type="submit"]');
 
     form.addEventListener('submit', function (event) {
       submitted = true;
-      var firstInvalid = null;
+      let firstInvalid = null;
 
       fieldsOf(form).forEach(function (field) {
         if (!showState(field) && firstInvalid === null) {
@@ -78,14 +88,20 @@
       }
 
       // Valid: stop a double submit (a second POST would hit the duplicate-email check).
-      var button = form.querySelector('button[type="submit"]');
       if (button !== null) {
         window.setTimeout(function () { button.disabled = true; }, 0);
       }
     });
 
+    // Back/forward can restore this page from memory: the button must work again.
+    window.addEventListener('pageshow', function () {
+      if (button !== null) {
+        button.disabled = false;
+      }
+    });
+
     form.addEventListener('input', function (event) {
-      var field = event.target;
+      const field = event.target;
       if (!submitted && !field.classList.contains('is-invalid')) {
         return;
       }
@@ -101,16 +117,18 @@
   }
 
   function setUpPasswordToggle(button) {
-    var field = document.getElementById(button.getAttribute('data-pc-password-toggle'));
+    const field = document.getElementById(button.getAttribute('data-pc-password-toggle'));
     if (field === null) {
       return;
     }
     button.hidden = false;
     button.addEventListener('click', function () {
-      var show = field.type === 'password';
+      const show = field.type === 'password';
       field.type = show ? 'text' : 'password';
-      // The label stays "Show"; aria-pressed carries the state (a toggle must not change its name).
+      // The label stays "Show"; aria-pressed and the filled .active style carry the state
+      // (a toggle must not change its name).
       button.setAttribute('aria-pressed', show ? 'true' : 'false');
+      button.classList.toggle('active', show);
     });
   }
 

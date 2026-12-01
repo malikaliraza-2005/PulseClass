@@ -35,6 +35,7 @@ $rootPath = '../';
 $pageTitle = 'Your lectures';
 $meta = ['title' => $pageTitle, 'robots' => 'noindex,nofollow'];
 $pageScripts = [];
+$showAnonymityNote = false;
 
 /* ---- view ---- */
 require __DIR__ . '/../includes/header.php';
@@ -50,16 +51,15 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php else: ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <h1 class="mb-0">Your lectures</h1>
+        <h1 class="mb-0" id="lectures-heading">Your lectures</h1>
         <a class="btn btn-primary" href="create.php">New lecture</a>
     </div>
     <div class="card">
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <caption class="visually-hidden">Your lectures, newest first</caption>
+            <table class="table align-middle mb-0" aria-labelledby="lectures-heading">
                 <thead>
                     <tr>
-                        <th scope="col">Title</th>
+                        <th scope="col" class="pc-col-title">Title</th>
                         <th scope="col">Code</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="d-none d-md-table-cell">Created</th>
@@ -69,7 +69,7 @@ require __DIR__ . '/../includes/header.php';
                 <tbody>
 <?php foreach ($lectures as $lecture): ?>
                     <tr>
-                        <th scope="row" class="text-break"><?= e($lecture['title']) ?></th>
+                        <th scope="row" class="pc-col-title text-break"><?= e($lecture['title']) ?></th>
                         <td><span class="pc-font-pin"><?= e($lecture['code']) ?></span></td>
                         <td>
 <?php if ($lecture['active']): ?>
@@ -84,7 +84,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($lecture['active']): ?>
                                 <a class="btn btn-sm btn-outline-primary" href="live.php?lecture_id=<?= e((string) $lecture['id']) ?>">Open live<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
 <?php endif; ?>
-                                <a class="btn btn-sm btn-link" href="summary.php?lecture_id=<?= e((string) $lecture['id']) ?>">Summary<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
+                                <a class="btn btn-sm btn-outline-primary" href="summary.php?lecture_id=<?= e((string) $lecture['id']) ?>">Summary<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
                             </div>
                         </td>
                     </tr>

@@ -54,14 +54,6 @@ $logThrowable = static function (Throwable $ex): void {
     ));
 };
 
-$discardOutput = static function (): void {
-    while (ob_get_level() > 0) {
-        if (!@ob_end_clean()) {
-            break;
-        }
-    }
-};
-
 $fatalTypes = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR;
 
 if ($isApi) {
@@ -75,19 +67,19 @@ if ($isApi) {
         throw new ErrorException($message, 0, $severity, $file, $line);
     });
 
-    set_exception_handler(static function (Throwable $ex) use ($logThrowable, $discardOutput): void {
+    set_exception_handler(static function (Throwable $ex) use ($logThrowable): void {
         $logThrowable($ex);
-        $discardOutput();
+        discard_output();
         json_error(500, 'SERVER_ERROR', 'Something went wrong. Please try again.');
     });
 
-    register_shutdown_function(static function () use ($discardOutput, $fatalTypes): void {
+    register_shutdown_function(static function () use ($fatalTypes): void {
         $err = error_get_last();
         if ($err === null || !($err['type'] & $fatalTypes)) {
             return;
         }
         // PHP has already logged the fatal error itself (log_errors).
-        $discardOutput();
+        discard_output();
         if (!headers_sent()) {
             json_error(500, 'SERVER_ERROR', 'Something went wrong. Please try again.');
         }
@@ -95,8 +87,8 @@ if ($isApi) {
 } else {
     // Pages: warnings and notices keep PHP's normal handling (logged, not shown).
     // Uncaught exceptions and fatal errors get a generic, self-contained 500 page.
-    $sendErrorPage = static function () use ($discardOutput): void {
-        $discardOutput();
+    $sendErrorPage = static function (): void {
+        discard_output();
         if (headers_sent()) {
             return;
         }
@@ -112,7 +104,7 @@ if ($isApi) {
             . '</head>' . "\n"
             . '<body>' . "\n"
             . '<h1>Something went wrong</h1>' . "\n"
-            . '<p>Please reload the page. If it keeps happening, tell your instructor.</p>' . "\n"
+            . '<p>Something went wrong on the server. Try again.</p>' . "\n"
             . '</body>' . "\n"
             . '</html>' . "\n";
     };
@@ -135,7 +127,7 @@ if ($isApi) {
     unset($sendErrorPage);
 }
 
-unset($logThrowable, $discardOutput, $fatalTypes, $isApi);
+unset($logThrowable, $fatalTypes, $isApi);
 
 // Session hardening (SEC-4), with PulseClass's own cookie name and save path,
 // so other PHP apps on the host never garbage-collect these sessions (SEC-1-5).

@@ -24,10 +24,11 @@
   --bs-danger-text-emphasis:  #8A1F1B; --bs-danger-bg-subtle:  #F9E4E3; --bs-danger-border-subtle:  #E8ABA8;
 }
 /* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
-   Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px; btn-sm 14px x 1.5 + 2 x 10.5px + 2px = 44px;
+   Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px. btn-sm keeps body-size text (14px is off
+   the §4.2 scale), so it is 44px too and only its side padding is tighter.
    btn-lg keeps Bootstrap's .5rem: 20px x 1.5 + 16px + 2px = 48px. min-height is the fallback. */
 .btn { --bs-btn-font-weight: 600; --bs-btn-padding-y: .5625rem; --bs-btn-focus-box-shadow: none; min-height: 44px; }
-.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .65625rem; --bs-btn-border-radius: var(--bs-border-radius); }
+.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .5625rem; --bs-btn-font-size: 1rem; --bs-btn-border-radius: var(--bs-border-radius); }
 .btn-lg, .btn-group-lg > .btn { --bs-btn-padding-y: .5rem; --bs-btn-border-radius: var(--bs-border-radius); min-height: 48px; }
 .btn-link { --bs-btn-disabled-color: #4F5B6B; }
 .btn-primary { --bs-btn-bg:#1E4FB5; --bs-btn-border-color:#1E4FB5;
@@ -61,14 +62,16 @@
 /* Surfaces are white "board" on the grey tray (§4.1). Bootstrap reads --bs-body-bg for these. */
 .form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); min-height: 44px; }  /* WCAG 1.4.11: 4.0:1 boundary; §11 target */
 .form-check-input { --bs-form-check-bg: var(--pc-board); border-color: var(--pc-control); }
-.card       { --bs-card-bg: var(--pc-board); }
+.card       { --bs-card-bg: var(--pc-board); --bs-card-border-color: var(--pc-rule); }
 .list-group { --bs-list-group-bg: var(--pc-board); }
 .modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
 .toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
 .table      { --bs-table-bg: var(--pc-board); --bs-table-color: var(--pc-ink); }
-.badge      { --bs-badge-font-size: .875em; --bs-badge-font-weight: 600; }
+.badge      { --bs-badge-font-size: 1rem; --bs-badge-font-weight: 600; }   /* on the §4.2 scale */
 /* Form messages and helper text stay at body size: step -1 is for the anonymity line only (§4.2) */
 .invalid-feedback, .form-text { font-size: 1rem; }
+/* No icons in fields (§13): drop Bootstrap's hard-coded red "!" (#DC3545); the border and message carry it */
+.form-control.is-invalid, .was-validated .form-control:invalid { background-image: none; padding-right: .75rem; }
 /* Bars: Bootstrap redeclares these on the component itself, so a :root value never applies (§4.4: 2px) */
 .progress, .progress-stacked { --bs-progress-bg: var(--pc-track); --bs-progress-border-radius: 2px; }
 :focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
@@ -198,9 +201,17 @@ html.pc-live { font-size: clamp(16px, 0.6vw + 10px, 20px); }
 }
 
 /* The wordmark links to the dashboard on instructor pages */
-a.pc-wordmark { text-decoration: none; }
+a.pc-wordmark {                          /* §11: a 44px target */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
 a.pc-wordmark:hover { text-decoration: underline; }
 
+
+/* The dashboard title column keeps a readable width; below that the table scrolls sideways (§12) */
+.pc-col-title { min-width: 12rem; }
 
 /* ----- Lecture status badges (design.md §6.4). Active uses text-bg-success (#1F7A4D, white 5.4:1). ----- */
 .pc-badge-ended {

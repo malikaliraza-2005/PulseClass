@@ -7,10 +7,7 @@
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
 
-// Phase 2 D3: a logged-in instructor goes straight to the dashboard.
-if (current_instructor() !== null) {
-    redirect('dashboard.php');
-}
+redirect_if_logged_in();   // Phase 2 D3
 
 const PASSWORD_MIN_CHARS = 8;
 const PASSWORD_MAX_BYTES = 72;   // bcrypt ignores anything after 72 bytes (Phase 2 D4)
@@ -20,9 +17,9 @@ const EMAIL_MAX_CHARS = 100;
 $values = ['name' => '', 'email' => ''];
 $errors = [];
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $name = trim(post_string('name'));
-    $email = mb_strtolower(trim(post_string('email')), 'UTF-8');
+if (is_post()) {
+    $name = clean_text(post_string('name'));
+    $email = normalize_email(post_string('email'));
     $password = post_string('password');
     $passwordConfirm = post_string('password_confirm');
 
@@ -42,10 +39,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $errors['email'] = 'Enter a valid email address, like name@example.com.';
     }
 
-    if (mb_strlen($password, 'UTF-8') < PASSWORD_MIN_CHARS) {
-        $errors['password'] = 'Use at least 8 characters.';
+    if ($password === '') {
+        $errors['password'] = 'Enter a password.';
+    } elseif (!mb_check_encoding($password, 'UTF-8') || str_contains($password, "\0")) {
+        // A NUL byte would silently cut the password short in bcrypt (SEC-2-1).
+        $errors['password'] = "That password contains a character that can't be used.";
+    } elseif (mb_strlen($password, 'UTF-8') < PASSWORD_MIN_CHARS) {
+        $errors['password'] = 'That password is too short.';
     } elseif (strlen($password) > PASSWORD_MAX_BYTES) {
-        $errors['password'] = 'That password is too long. Use 72 characters or fewer.';
+        // The limit is 72 bytes, which is fewer than 72 characters for non-Latin scripts.
+        $errors['password'] = 'That password is too long. Use a shorter one.';
     }
 
     if ($passwordConfirm === '') {
@@ -81,13 +84,18 @@ $rootPath = '../';
 $pageTitle = 'Create an instructor account';
 $meta = ['title' => $pageTitle, 'robots' => 'noindex,follow'];
 $pageScripts = ['forms.js'];
+$showAnonymityNote = false;
+$firstError = array_key_first($errors);   // gets autofocus, so a server error is announced
 
 // A field with a server error gets is-invalid and aria-invalid (FR-1.1 AC2).
 $invalidClass = static function (string $field) use ($errors): string {
     return isset($errors[$field]) ? ' is-invalid' : '';
 };
-$invalidAttr = static function (string $field) use ($errors): string {
-    return isset($errors[$field]) ? ' aria-invalid="true"' : '';
+$invalidAttr = static function (string $field) use ($errors, $firstError): string {
+    if (!isset($errors[$field])) {
+        return '';
+    }
+    return ' aria-invalid="true"' . ($field === $firstError ? ' autofocus' : '');
 };
 
 /* ---- view ---- */
@@ -112,6 +120,7 @@ require __DIR__ . '/../includes/header.php';
                 <input type="email" id="email" name="email" class="form-control<?= $invalidClass('email') ?>"<?= $invalidAttr('email') ?>
                        value="<?= e($values['email']) ?>" autocomplete="email" required maxlength="100"
                        spellcheck="false" autocapitalize="none"
+                       data-missing-message="Enter your email address."
                        data-invalid-message="Enter a valid email address, like name@example.com."
                        data-feedback="email-feedback" aria-describedby="email-feedback">
                 <div id="email-feedback" class="invalid-feedback"><?= e($errors['email'] ?? '') ?></div>
@@ -122,7 +131,8 @@ require __DIR__ . '/../includes/header.php';
                 <div class="input-group has-validation">
                     <input type="password" id="password" name="password" class="form-control<?= $invalidClass('password') ?>"<?= $invalidAttr('password') ?>
                            autocomplete="new-password" required minlength="8"
-                           data-invalid-message="Use at least 8 characters." data-feedback="password-feedback"
+                           data-missing-message="Enter a password."
+                           data-invalid-message="That password is too short." data-feedback="password-feedback"
                            aria-describedby="password-help password-feedback">
                     <button type="button" class="btn btn-outline-primary" data-pc-password-toggle="password"
                             aria-pressed="false" aria-label="Show password" hidden>Show</button>
@@ -137,6 +147,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="password" id="password_confirm" name="password_confirm"
                            class="form-control<?= $invalidClass('password_confirm') ?>"<?= $invalidAttr('password_confirm') ?>
                            autocomplete="new-password" required data-match="password"
+                           data-missing-message="Type the password again."
                            data-invalid-message="The passwords don't match." data-feedback="password_confirm-feedback"
                            aria-describedby="password_confirm-feedback">
                     <button type="button" class="btn btn-outline-primary" data-pc-password-toggle="password_confirm"

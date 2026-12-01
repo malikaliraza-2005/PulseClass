@@ -190,7 +190,7 @@ Errors: 400 `INVALID_INPUT`, 401, 403 `CSRF_INVALID`, 403 `FORBIDDEN`, 404, 405,
 | `join.php` | GET | none | `code` | 200 student page, or 302 to `index.php?error=…` |
 | `instructor/register.php` | GET, POST | none | `name`, `email`, `password`, `password_confirm` | 302 `login.php?registered=1`, or the form again with errors |
 | `instructor/login.php` | GET, POST | none | `email`, `password` | 302 `dashboard.php`, or the generic error |
-| `instructor/logout.php` | POST | login + CSRF | `csrf` | 302 `login.php` |
+| `instructor/logout.php` | POST | login + CSRF | `csrf` | 302 `login.php`. A GET never logs out: it redirects to `dashboard.php` |
 | `instructor/dashboard.php` | GET | login | none | Lecture table |
 | `instructor/create.php` | GET, POST | login (+ CSRF on POST) | `title`, `topics[]`, `csrf` | 302 `live.php?lecture_id=`, or the form again with errors |
 | `instructor/live.php` | GET | owner | `lecture_id` | Live page; 302 to summary if ended |

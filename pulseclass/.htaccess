@@ -49,4 +49,6 @@
 <IfModule mod_headers.c>
     Header unset X-Powered-By
     Header always set X-Content-Type-Options "nosniff"
+    # No page may be framed (clickjacking, SEC-2-3)
+    Header always set X-Frame-Options "DENY"
 </IfModule>

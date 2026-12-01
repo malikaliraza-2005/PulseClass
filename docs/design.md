@@ -205,10 +205,11 @@ This project has no Sass build, so Bootstrap is themed **only through its CSS cu
   --bs-danger-text-emphasis:  #8A1F1B; --bs-danger-bg-subtle:  #F9E4E3; --bs-danger-border-subtle:  #E8ABA8;
 }
 /* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
-   Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px; btn-sm 14px x 1.5 + 2 x 10.5px + 2px = 44px;
+   Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px. btn-sm keeps body-size text (14px is off
+   the §4.2 scale), so it is 44px too and only its side padding is tighter.
    btn-lg keeps Bootstrap's .5rem: 20px x 1.5 + 16px + 2px = 48px. min-height is the fallback. */
 .btn { --bs-btn-font-weight: 600; --bs-btn-padding-y: .5625rem; --bs-btn-focus-box-shadow: none; min-height: 44px; }
-.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .65625rem; --bs-btn-border-radius: var(--bs-border-radius); }
+.btn-sm, .btn-group-sm > .btn { --bs-btn-padding-y: .5625rem; --bs-btn-font-size: 1rem; --bs-btn-border-radius: var(--bs-border-radius); }
 .btn-lg, .btn-group-lg > .btn { --bs-btn-padding-y: .5rem; --bs-btn-border-radius: var(--bs-border-radius); min-height: 48px; }
 .btn-link { --bs-btn-disabled-color: #4F5B6B; }
 .btn-primary { --bs-btn-bg:#1E4FB5; --bs-btn-border-color:#1E4FB5;
@@ -242,14 +243,16 @@ This project has no Sass build, so Bootstrap is themed **only through its CSS cu
 /* Surfaces are white "board" on the grey tray (§4.1). Bootstrap reads --bs-body-bg for these. */
 .form-control, .form-select { border-color: var(--pc-control); background-color: var(--pc-board); min-height: 44px; }  /* WCAG 1.4.11: 4.0:1 boundary; §11 target */
 .form-check-input { --bs-form-check-bg: var(--pc-board); border-color: var(--pc-control); }
-.card       { --bs-card-bg: var(--pc-board); }
+.card       { --bs-card-bg: var(--pc-board); --bs-card-border-color: var(--pc-rule); }
 .list-group { --bs-list-group-bg: var(--pc-board); }
 .modal      { --bs-modal-bg: var(--pc-board); --bs-modal-border-radius: 8px; }   /* §4.4 */
 .toast      { --bs-toast-bg: var(--pc-board); --bs-toast-border-radius: 8px; --bs-toast-font-size: 1rem; }
 .table      { --bs-table-bg: var(--pc-board); --bs-table-color: var(--pc-ink); }
-.badge      { --bs-badge-font-size: .875em; --bs-badge-font-weight: 600; }
+.badge      { --bs-badge-font-size: 1rem; --bs-badge-font-weight: 600; }   /* on the §4.2 scale */
 /* Form messages and helper text stay at body size: step -1 is for the anonymity line only (§4.2) */
 .invalid-feedback, .form-text { font-size: 1rem; }
+/* No icons in fields (§13): drop Bootstrap's hard-coded red "!" (#DC3545); the border and message carry it */
+.form-control.is-invalid, .was-validated .form-control:invalid { background-image: none; padding-right: .75rem; }
 /* Bars: Bootstrap redeclares these on the component itself, so a :root value never applies (§4.4: 2px) */
 .progress, .progress-stacked { --bs-progress-bg: var(--pc-track); --bs-progress-border-radius: 2px; }
 :focus-visible { outline:3px solid var(--pc-marker-blue); outline-offset:2px; box-shadow:none; }
@@ -291,7 +294,8 @@ This block is copied from `pulseclass/assets/css/style.css`. Phase 1 added these
 Notes:
 - `.bg-success`, `.bg-warning`, `.bg-danger` and `.bg-secondary` read the `--bs-*-rgb` variables, so the bars pick up the marker colours with no extra CSS.
 - **Muted text uses `.text-body-secondary`**, which reads `--bs-secondary-color` (`--pc-ink-muted`, 6.9 : 1). Never use `.text-secondary` for text: it reads `--bs-secondary-rgb`, the graphite `--pc-none` (3.1 : 1), which fails WCAG 1.4.3. `--bs-secondary-rgb` stays graphite because `.bg-secondary` bars need it.
-- Bootstrap alerts use `--bs-*-text-emphasis` and `--bs-*-bg-subtle`. Their defaults are acceptable; override them only if a contrast check fails.
+- **Alerts** read `--bs-*-text-emphasis`, `--bs-*-bg-subtle` and `--bs-*-border-subtle`. The success and danger sets are retuned to the token hues (text 7.5 and 7.8 : 1 on their tints); add the warning set when the summary page first uses it.
+- **Phase 2 additions.** `--bs-body-color-rgb`, `--bs-emphasis-color` and `--bs-link-color` (which `.text-body`, tables and `.btn-link` read) are the ink and marker-blue tokens. `btn-sm` and `btn-lg` use the 6 px radius, and `btn-sm` keeps 1rem text, so it differs from a normal button only in side padding. Badges are 1rem, weight 600. Tables and cards sit on `--pc-board` with `--pc-rule` borders. Form messages and helper text are 1rem, and Bootstrap's red "!" icon in invalid fields is removed (§13: no icons; the border and the message carry the error).
 
 ---
 
@@ -458,7 +462,8 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 - **Interim state:** if the lecture is still active, an `alert-warning` at the top reads "Interim results. The lecture is still running."
 
 ### 6.7 `login.php`, `register.php`
-- These are a narrow left-aligned form column with plain labels above the inputs. The password field has a **Show** toggle button.
+- These are a narrow left-aligned form column with plain labels above the inputs. The password field has a **Show** toggle button: its label stays "Show", and `aria-pressed` plus the filled (`.active`) style show the state.
+- When the server re-shows the form with errors, the first invalid field gets `autofocus`, so the error is reached and announced at once.
 - Login has a link "New here? Create an instructor account", and register has the reverse.
 - Errors appear inline. Login always uses the generic message.
 
@@ -516,7 +521,7 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | --- | --- |
 | Index heading / helper | "Join your lecture" / "Type the code on your instructor's screen." |
 | Index button | "Join" |
-| Anonymity footer | "Anonymous. PulseClass never asks for your name, email or student ID." |
+| Anonymity footer | "Anonymous. PulseClass never asks for your name, email or student ID." Shown on student pages only: instructor pages set `$showAnonymityNote = false`, because they do ask for a name and email. |
 | Student top bar | "You're anonymous. Code K7QM3X" |
 | Vote buttons | "Got It", "A Bit Confused", "Lost" (fixed by FR-3.1) |
 | Question placeholder | "Ask the instructor anything about today's topics" |
@@ -550,7 +555,7 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Target size | Vote buttons at least 48 px tall; every other touch control at least 44×44 px (2.5.8 asks for 24 px, and this project exceeds it on purpose) |
 | Focus | `:focus-visible` gets a 3 px marker-blue outline with a 2 px offset, never removed. Focus is not obscured by the sticky bars: use `scroll-padding-top` equal to the sticky height. |
 | Motion | `prefers-reduced-motion` is respected (§4.5) |
-| Structure | One `h1` per page; landmarks `header`, `nav`, `main` and `footer`; form `label`s and `fieldset` + `legend` for the topics |
+| Structure | One `h1` per page; landmarks `header`, `nav` (instructor pages) and `main`, plus `footer` on student pages; form `label`s and `fieldset` + `legend` for the topics. Every page starts with a "Skip to main content" link (`visually-hidden-focusable`) to `#main`. |
 | Live regions | Toasts are polite. The status line announces only connection changes. Scores are **not** announced every poll. |
 | Language | `<html lang="en">`. Question text is user content and can be in any script; it renders with the fallback fonts. |
 | Projector check ("3 m rule") | On a 1366×768 laptop screen viewed from 3 m, a person with corrected vision must be able to read the topic names, scores and PIN. If a 15 m lecture-hall projection is reachable, test there too. |

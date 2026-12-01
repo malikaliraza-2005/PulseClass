@@ -7,21 +7,14 @@
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
 
-// Phase 2 D3: a logged-in instructor goes straight to the dashboard.
-if (current_instructor() !== null) {
-    redirect('dashboard.php');
-}
-
-// Phase 2 D5: checked when the email is unknown, so both failures take the same time.
-// A bcrypt hash of a random string that was thrown away; nothing can match it.
-const DUMMY_PASSWORD_HASH = '$2y$10$vT2DK0om7WSKsEIsz2gloOevgUEGZZ/Q0aInosgsB.cOcZsfALt9q';
+redirect_if_logged_in();   // Phase 2 D3
 
 $email = '';
 $failed = false;
 $registered = (($_GET['registered'] ?? '') === '1');
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $email = mb_strtolower(trim(post_string('email')), 'UTF-8');
+if (is_post()) {
+    $email = normalize_email(post_string('email'));
     $password = post_string('password');
 
     $row = false;
@@ -31,11 +24,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $row = $stmt->fetch();
     }
 
-    $hash = ($row !== false) ? (string) $row['password_hash'] : DUMMY_PASSWORD_HASH;
-    $passwordOk = password_verify($password, $hash);
-
-    if ($row !== false && $passwordOk) {
+    if ($row === false) {
+        // Phase 2 D5: an unknown email costs one bcrypt run at the current default cost,
+        // the same as checking a real (rehashed-on-login) password, so timing reveals nothing.
+        password_hash($password, PASSWORD_DEFAULT);
+    } elseif (password_verify($password, (string) $row['password_hash'])) {
         $instructorId = (int) $row['id'];
+        $hash = (string) $row['password_hash'];
 
         if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
             $stmt = db()->prepare('UPDATE instructors SET password_hash = ? WHERE id = ?');
@@ -55,6 +50,7 @@ $rootPath = '../';
 $pageTitle = 'Log in';
 $meta = ['title' => $pageTitle, 'robots' => 'noindex,follow'];
 $pageScripts = ['forms.js'];
+$showAnonymityNote = false;
 
 /* ---- view ---- */
 require __DIR__ . '/../includes/header.php';
@@ -74,9 +70,11 @@ require __DIR__ . '/../includes/header.php';
             <div class="mb-3">
                 <label for="email" class="form-label">Email</label>
                 <input type="email" id="email" name="email" class="form-control"
-                       value="<?= e($email) ?>" autocomplete="username" required
+                       value="<?= e($email) ?>" autocomplete="username" required<?= $failed ? ' autofocus' : '' ?>
                        spellcheck="false" autocapitalize="none"
-                       data-invalid-message="Enter your email address." data-feedback="email-feedback"
+                       data-missing-message="Enter your email address."
+                       data-invalid-message="Enter a valid email address, like name@example.com."
+                       data-feedback="email-feedback"
                        aria-describedby="<?= $failed ? 'login-error ' : '' ?>email-feedback">
                 <div id="email-feedback" class="invalid-feedback"></div>
             </div>
@@ -86,7 +84,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="input-group has-validation">
                     <input type="password" id="password" name="password" class="form-control"
                            autocomplete="current-password" required
-                           data-invalid-message="Enter your password." data-feedback="password-feedback"
+                           data-missing-message="Enter your password." data-feedback="password-feedback"
                            aria-describedby="password-feedback">
                     <button type="button" class="btn btn-outline-primary" data-pc-password-toggle="password"
                             aria-pressed="false" aria-label="Show password" hidden>Show</button>

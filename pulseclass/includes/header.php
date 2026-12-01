@@ -45,12 +45,14 @@ require_once __DIR__ . '/seo.php';
 <header class="pc-site-header">
 <?php if ($instructor !== null): ?>
     <nav class="container-xxl py-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-2" aria-label="Instructor">
-        <a class="pc-wordmark me-auto" href="<?= e($rootPath . 'instructor/dashboard.php') ?>">PulseClass</a>
-        <span class="text-body-secondary text-break"><?= e($instructor['name'] ?? '') ?></span>
-        <form method="post" action="<?= e($rootPath . 'instructor/logout.php') ?>" class="m-0">
-            <?= csrf_field() ?>
-            <button type="submit" class="btn btn-outline-primary">Log out</button>
-        </form>
+        <a class="pc-wordmark" href="<?= e($rootPath . 'instructor/dashboard.php') ?>">PulseClass</a>
+        <div class="d-flex flex-wrap align-items-center justify-content-end column-gap-3 row-gap-2 ms-auto">
+            <span class="text-body-secondary text-break"><?= e($instructor['name'] ?? '') ?></span>
+            <form method="post" action="<?= e($rootPath . 'instructor/logout.php') ?>" class="m-0">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-outline-primary">Log out</button>
+            </form>
+        </div>
     </nav>
 <?php else: ?>
     <div class="container-xxl py-3">
