@@ -58,3 +58,61 @@ The two Low findings: a question made only of invisible characters (NUL, C0 cont
 - Topic names and lecture titles with the SEC-5-1 characters (they use the same `clean_text()`), since they are outside 5a.
 - Behaviour on a real phone browser; only headless Chrome on the laptop was used.
 - A cross-origin `<form>` attack from a real second origin in a browser; the content-type rejection was shown with `curl` only.
+
+---
+
+# 5b: Upvotes
+
+| | |
+| --- | --- |
+| **Reviewer** | Security Reviewer (Phase 5b security review) |
+| **Date** | 2026-12-01 |
+| **Change reviewed** | Commits `54e6466` (5a review fixes: `is_readable_text()`, `dir="auto"`, 429 message from the constant) and `53fe56c` (5b), diff `be26bdd..53fe56c -- pulseclass`: new `api/upvote_question.php`; the upvote button in `assets/js/student.js`; `submit_question.php` and `includes/functions.php` for the re-checks. |
+| **Scope** | api.md §1 and §2.3; database.md §6.6; FR-4.4; TC-12; ADR-0002; SEC-1, SEC-6, SEC-7, SEC-8, NFR-9. SEC-5-2 is recorded as open question Q10 and SEC-5-4 is carried to Phase 6; neither is raised again. R1 and D4 are given as evidence only. |
+| **Method** | Code reading; about 160 live `curl` requests; a same-token race of 20 parallel requests from 20 cloned session files (so the session lock could not serialise them); a headless Chrome run (CDP, port 9362) on `join.php` clicking the upvote button. Test data by SQL: instructor `sec5b@example.test` (id 37) with lectures 84 (`S5CCCC`, active: questions 210 open, 211 answered, 212 hidden), 85 (`S5DDDD`, active: 213 open) and 86 (`S5FFFF`, ended: 214 open). Lecture 84 was set to `ended` for the 410 tests and set back to `active` straight after; question 210 was set to `hidden` for one test and set back to `open`. **Clean-up:** 30 `question_upvotes` rows and 4 `questions` rows written with this review's 30 voter tokens were deleted by token (none were in any other lecture); instructor 37 was deleted (lectures 84 to 86, topics and the seeded questions cascaded); afterwards 0 lectures with `S5%` codes, 0 questions in 84 to 86, 0 orphan questions, 0 orphan upvotes, 0 `sec5%` instructors. 50 session files were deleted by name (30 cookie jars and the 20 clones). About 4 empty session files from cookie-less requests were left, as in 5a. Lecture 1 is `active` with `ended_at = NULL`; the demo user is untouched; Apache `error.log` is unchanged at 51,848 bytes. No app code or other doc was changed. |
+
+## Summary (5b)
+
+| Severity | Count | IDs |
+| --- | --- | --- |
+| Critical | 0 | |
+| High | 0 | |
+| Medium | 0 | |
+| Low | 0 | |
+| Info | 2 | SEC-5-5, SEC-5-6 |
+
+`upvote_question.php` holds. One voter counts once however the request is sent. That held for a repeat, a string ID, a re-opened join link, 30 parallel requests on one session, and 20 parallel requests from 20 lock-free clones of one session: each gave exactly one `counted: true`. After all the races, the cached `upvotes` still equalled the `question_upvotes` row count (29 = 29). Answered, hidden, other-lecture, ended-lecture and missing questions give 404 or 410, and the order of checks matches api.md §1. The token is never output. The button is built with `createElement` and `textContent` only. The 5a fixes are confirmed (SEC-5-1, SEC-5-3). One gap is left: U+2800 still passes (SEC-5-5).
+
+## Findings (5b)
+
+| ID | Severity | Finding | Evidence | Recommendation | Owner |
+| --- | --- | --- | --- | --- | --- |
+| SEC-5-5 | Info | **SEC-5-1 residual: U+2800 BRAILLE PATTERN BLANK passes `is_readable_text()`.** It is category `So` (a symbol), so it counts as visible, but it renders as empty space. A question made only of it shows as a blank item. Every other SEC-5-1 payload is now rejected. | `{"lecture_id":84,"question_text":"⠀"}` → **200** `question_id` 227. In headless Chrome it showed as an item with an upvote button and no visible text. | Add `\x{2800}` to the "not visible" class in `is_readable_text()` (next to `\x{3164}\x{115F}\x{1160}\x{FFA0}`), and add a line to TC-10. Low impact: it needs a deliberate character, and **Hide** (5c) removes it. | Backend Developer (`includes/functions.php`) |
+| SEC-5-6 | Info | **Status check before the transaction (check-then-act).** The `status = 'open'` check and the lecture-active check run before `beginTransaction()`, and the `UPDATE … upvotes + 1` has no `status` condition. If the question is hidden or answered (5c), or the lecture is ended (Phase 6), between the check and the insert, the upvote is still recorded. The worst case is one extra count on a question that has just left the list. This is the same class as SEC-4-2 and D4. | Code reading of `api/upvote_question.php` lines 36 to 53. Not triggered live: the window is a few milliseconds. The sequential case is correct: with 210 set to `hidden`, an upvote → **404** "That question is not open in this lecture." | Either accept it, like D4 and SEC-4-2, or move the open check into the transaction. For example, use `SELECT … FOR UPDATE`, or `UPDATE questions SET upvotes = upvotes + 1 WHERE id = ? AND status = 'open'` and roll back with 404 if it changes 0 rows. Decide this together with the Phase 6 end-lecture work on SEC-4-2. | Backend Developer / owner decision |
+
+## What was checked and passed (5b)
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| **FR-4.4 AC2/AC3, TC-12** One count per voter | **Pass** | First upvote → `{"upvotes":1,"counted":true}`. Repeat → `{"upvotes":1,"counted":false}`. `{"lecture_id":"84","question_id":"210"}` → `counted:false`. A `"voter_token"` field in the body is ignored → `counted:false`. Re-opening `join.php?code=S5CCCC` with the same cookie keeps the token → `counted:false`. |
+| **Races** (`INSERT IGNORE` + increment only on `rowCount() === 1`) | **Pass** | 30 parallel requests on one new session: 30 × 200, **1** `counted:true`, 29 `false`. The same token without the session lock (20 copies of one session file, 20 parallel requests): 20 × 200, **1** `true`, 19 `false`. 25 new sessions in parallel → 25 `true`. After all of them, `questions.upvotes` = **29** and `COUNT(*)` in `question_upvotes` = **29**. The primary key `(question_id, voter_token)` and the transaction keep the two consistent. |
+| **FR-4.4 AC4** Only open questions in the voter's active lecture | **Pass** | Joined to 84, these questions → **404** "That question is not open in this lecture.": 211 (answered), 212 (hidden), 213 (lecture 85), 214 (ended lecture 86), 999999 and 4294967506. A student joined to 85 sending `{85, 210}` → **404**. The 404 text is the same for missing, closed and other-lecture questions, so there is no oracle. |
+| **api.md §1** Check order and codes | **Pass** | `GET` → **405** `Allow: POST`. `text/plain` → **400**. Bad `lecture_id`, or `question_id` `0` on a missing lecture → **400** (body first). Missing lecture → **404**. Lecture 84 with no cookie, or from a student of 85 → **403 `NOT_JOINED`**. Joined to 84 only, posting for 85 → **403**. Lecture 86 (never joinable) → **403**. With lecture 84 ended, a joined student → **410 `LECTURE_ENDED`** for an open and for an answered question (active before question ownership), and a student of 85 → **403** (joined before active). `question_id` `"210x"`, `-1`, `0`, `210.0`, `[210]`, `null`, `true`, `1e3`, `"0210"` → **400**. Only §1.1 codes were seen. |
+| **R1** Stuffing by new cookies (accepted, evidence only) | **As documented** | Each new cookie-less join is a new voter: 25 scripted joins added 25 upvotes. "Voters: N" makes this visible to the instructor, as it does for votes. |
+| **SEC-7 / ADR-0002** Token secrecy | **Pass** | All 137 64-hex values in the session directory were searched for in 32 KB of captures: the 3 race batches, `get_questions` with headers, upvote 200 and 404 bodies, `student.js` and `join.php`. **0 hits**. The response is only `{question_id, upvotes, counted}`. |
+| **SEC-6** The button (DOM sinks) | **Pass** (live, browser) | `makeItem()` creates a real `<button type="button">`. `setUpvoteButton()` writes only with `textContent`, `setAttribute` (`aria-label`, `data-state`, `data-count`, `aria-disabled`) and `classList`, and every value is a server integer or a boolean. When the lecture ends, each button is replaced by a `<span>` built with `createElement`. In headless Chrome, a question `<img src=x onerror=alert(1)><button class="pc-upvote">▲ 999</button>` showed as text: 0 injected elements, **0** buttons inside `.pc-question-text`, and 6 buttons for 6 items. Clicking its button → `▲ 1`, "Upvoted. 1 vote", `aria-disabled="true"`. Two more clicks sent nothing (DB `upvotes = 1`). After the next poll the item moved up and kept its state. 0 dialogs, 0 console errors. |
+| **NFR-9** Session lock | **Pass** (code reading + load) | `session_write_close()` is called right after `require_joined()`, before the active check, the question check and the transaction. 30 parallel requests on one session all returned 200. |
+| **SEC-1** SQL | **Pass** | All four statements bind `?`; the only literal is `status = 'open'`. A `Throwable` rolls back and is rethrown to the API handler (500 JSON). |
+| **SEC-10** Errors and logs | **Pass** | No warning or path text in any body. Apache `error.log` unchanged at 51,848 bytes. |
+
+## Re-verification of the 5a fixes
+
+| ID | Result | Evidence |
+| --- | --- | --- |
+| SEC-5-1 | **Fixed** (residual: SEC-5-5) | The same payloads were sent to lecture 84. Each of these → **400** "question_text must contain visible text and no control characters.": `"\u0000"`, `"‎‏‮"`, `"́́"`, `"\u0001\u0002\u007f"`, `"ㅤ"`, `"‮Spoofed text gnirts"`, `"line1\nline2\r\n\tline3 \u0000 mid-NUL"`. Extra cases also → **400**: `"ok ⁧isolate⁩"`, `"a\u0085b"` (C1), `"‍⁠﻿­؜"`, `"ᅟᅠﾠ"`, `"𝅳"` (U+1D173). Real text still passes: RLM + Arabic + newline + `<b>ok</b>` → 200, and a lone emoji → 200. `"⠀"` → 200 (SEC-5-5). `dir="auto"` is set on question text in both `student.js` and `live.js`. |
+| SEC-5-3 | **Fixed** | `submit_question.php` line 54 builds the message from `QUESTION_THROTTLE_SECONDS`. Live: a second post at once → **429** "Please wait 30 seconds between questions." The SQL still concatenates the integer constant, which was judged acceptable. `student.js` keeps its own copy of the text in `QUESTION_TOO_FAST`; that is fine because JS branches on `code`, not `message`. |
+
+## Not verified (5b)
+
+- The SEC-5-6 window itself (hide or end between the check and the insert); only the sequential case was run.
+- Real phone browsers, and keyboard or screen-reader use of the button (QA/UI scope).

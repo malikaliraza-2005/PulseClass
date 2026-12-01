@@ -206,7 +206,8 @@ WHERE lecture_id = ? AND voter_token = ? AND created_at > NOW() - INTERVAL 30 SE
 ```sql
 INSERT IGNORE INTO question_upvotes (question_id, voter_token) VALUES (?, ?);
 -- only if rowCount() === 1:
-UPDATE questions SET upvotes = upvotes + 1 WHERE id = ?;
+UPDATE questions SET upvotes = upvotes + 1 WHERE id = ? AND status = 'open';
+-- if that changes 0 rows, the question was moderated since the check: roll back, answer 404 (SEC-5-6)
 ```
 
 ### 6.7 Open-question feed

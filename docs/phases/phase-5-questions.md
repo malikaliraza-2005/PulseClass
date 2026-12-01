@@ -62,6 +62,12 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 - Built: `api/upvote_question.php` (student check order, open-question check, one transaction with `INSERT IGNORE` and a conditional increment, `counted`); the upvote button in `student.js` (44×44 minimum, `aria-label` "Upvote. n votes" / "Upvoted. n votes", `aria-disabled` once upvoted, state from the server, plain counts once ended).
 - Lead checks: 29/29 API checks (TC-12 including a re-join, 20 parallel upvotes from one voter count once, every check-order case, answered and hidden give 404, ended gives 410, no token in any response). Browser at 360 px: keyboard upvote, the item moves to the top on the next poll with focus kept on its button, a second press does nothing, reload restores the state, a hidden question leaves without a toast, ended turns buttons into counts; no JS errors.
 
+### 5b review (2026-12-01)
+| Review | Result |
+| --- | --- |
+| Security ([report](../reviews/security-phase-5.md), 5b section) | 0 Critical, High, Medium or Low; SEC-5-1 and SEC-5-3 fixes confirmed. SEC-5-5 (Info, U+2800 blank Braille passed as visible): fixed in `is_readable_text()`. SEC-5-6 (Info, an upvote racing a moderation could count): fixed, the increment repeats `status = 'open'` and rolls back on 0 rows. The lecture-ending race stays with SEC-4-2 (Phase 6). |
+| Lead re-test | 29/29 upvote API checks; U+2800 alone gives 400. |
+
 ## 5c: Moderate (S7)
 
 | ID | Task | Agent | Group | Files |
