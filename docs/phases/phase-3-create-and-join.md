@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D5 below). Branch: `phase-3/create-and-join`. |
+| **Status** | **Done** (2026-12-01). Gate 3 passed and the owner approved it, including the Lead decisions listed under Review rounds. Branch: `phase-3/create-and-join`. |
 | **Slices** | S2, S3 |
 | **Goal** | An instructor creates a lecture and projects its PIN, URL and QR code; a phone joins by PIN or QR and sees the topics |
 | **Requirements** | FR-1.3 (table), FR-1.4, FR-1.5, FR-1.6, FR-2.1, FR-2.2, CSS-4 (layout), CSS-6, SEO-2, SEO-6, SEO-7, SEO-8 |
@@ -61,7 +61,7 @@
 - [x] A real phone on the LAN joins by scanning the QR code (the owner ran it on 2026-12-01 and reported a pass).
 - [x] View-source of `join.php` shows no voter token (QA and Security).
 - [x] No open Critical, High or Medium findings. Docs synced.
-- [ ] The owner approves.
+- [x] The owner approved (2026-12-01).
 
 ## Review rounds (2026-12-01)
 
@@ -73,7 +73,7 @@
 
 The owner's phone scan (TC-03 step 3) passed. Reports: [security](../reviews/security-phase-3.md), [code](../reviews/code-phase-3.md), [UI](../reviews/ui-phase-3.md), [SEO](../reviews/seo-phase-3.md), [QA](../reviews/qa-phase-3.md).
 
-Lead decisions taken under the owner's "go with recommendations" (2026-12-01), awaiting approval at Gate 3:
+Lead decisions taken under the owner's "go with recommendations" (2026-12-01), approved at Gate 3:
 - the live page uses the full screen width (UI-3-1);
 - only the code line is sticky on `join.php` (UI-3-3);
 - a wrong topic count marks every row invalid (QA-3-1);

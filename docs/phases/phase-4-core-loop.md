@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Not started |
+| **Status** | **Analysis**: waiting on owner confirmation before code is written |
 | **Slices** | S4 |
 | **Goal** | A student taps a vote, and within 3 s the instructor's projected Confusion Map shows the correct score, band, bar and breakdown. This is the product's core value. |
 | **Requirements** | FR-2.3 (votes), FR-3.1 to FR-3.4, FR-5.1 to FR-5.4, SEC-2, SEC-8, NFR-1, NFR-3, NFR-9, CSS-2, CSS-3, CSS-4 |
