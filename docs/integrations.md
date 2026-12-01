@@ -48,6 +48,7 @@ Rules:
 
 1. **Install XAMPP with PHP 8.x.** Check with `C:\xampp\php\php.exe -v`. An older XAMPP bundle with PHP 7.4 does **not** meet the stack constraint. Start Apache and MySQL from the XAMPP Control Panel.
 2. **Enable compression.** In `C:\xampp\apache\conf\httpd.conf`, uncomment `LoadModule deflate_module modules/mod_deflate.so`, then restart Apache (SEO-9). `mod_headers` is already on.
+   **Hide the server version and turn off TRACE** (SEC-1-2, SEC-1-3; Phase 7 D4). In `C:\xampp\apache\conf\extra\httpd-default.conf` set `ServerTokens Prod` and `ServerSignature Off`, and add `TraceEnable Off`. Check with `C:\xampp\apache\bin\httpd.exe -t`, then restart Apache. Expected: the `Server` header reads just `Apache`, and a `TRACE` request gets 405.
 3. **Deploy the project.** Copy `pulseclass/` to `C:\xampp\htdocs\pulseclass\`, or create a directory junction: `mklink /J C:\xampp\htdocs\pulseclass "<repo>\pulseclass"`. The vendor files are already committed in `assets/vendor/` (§1), so no internet is needed.
 4. **Create the database.** Open phpMyAdmin (`http://localhost/phpmyadmin`), then Import `sql/schema.sql`, then `sql/seed.sql`.
 5. **Configure.** Edit `config.php`: set the DB credentials (XAMPP default: `root` with an empty password), `APP_BASE_PATH = '/pulseclass'`, the timezone and the DB offset. The app sets the offset on each connection with `SET time_zone = '+05:00'`, because XAMPP's MariaDB has no named-timezone tables.
