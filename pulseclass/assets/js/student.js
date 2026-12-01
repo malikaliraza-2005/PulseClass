@@ -5,6 +5,8 @@
  *   from get_questions every data-poll-ms (5 s) with a setTimeout chain. Question text is
  *   only ever set with textContent (SEC-6). The feed keeps focus and the item order is the
  *   server's (upvotes, then oldest first).
+ * - Upvotes (FR-4.4; design.md §7.6): one button per question. Whether this browser already
+ *   upvoted comes from the server (Phase 5 D1); the count is always the server's.
  */
 (function () {
   'use strict';
@@ -28,6 +30,7 @@
   const QUESTION_EMPTY = 'Enter a question.';
   const QUESTION_INVALID = 'Enter a question of 1 to 200 characters, using visible text.';
   const COUNTER_WARN_AT = 180;   // FR-4.1 AC1
+  const UPVOTE_ERROR_DEFAULT = "Your upvote didn't go through. Try again.";
 
   let ended = false;
 
@@ -54,13 +57,17 @@
         el.remove();
       }
     });
-    const list = document.getElementById('pc-question-list');
-    if (list !== null) {
-      Array.prototype.forEach.call(list.querySelectorAll('button'), function (button) {
+    // Upvote buttons become plain counts, so the list stays readable but static.
+    const feed = document.getElementById('pc-question-list');
+    if (feed !== null) {
+      Array.prototype.forEach.call(feed.querySelectorAll('button.pc-upvote'), function (button) {
         if (button === active) {
           focusLost = true;
         }
-        button.remove();
+        const count = document.createElement('span');
+        count.className = 'badge rounded-pill pc-num pc-count-badge';
+        setUpvoteCount(count, parseInt(button.getAttribute('data-count'), 10) || 0);
+        button.replaceWith(count);
       });
     }
     const note = document.getElementById('pc-ended');
@@ -296,8 +303,9 @@
     const time = document.createElement('span');
     time.className = 'pc-question-time pc-num text-body-secondary';
 
-    const votes = document.createElement('span');
-    votes.className = 'badge rounded-pill pc-num pc-count-badge pc-question-votes';
+    const votes = document.createElement('button');
+    votes.type = 'button';
+    votes.className = 'btn btn-outline-primary pc-num pc-upvote';
 
     foot.appendChild(time);
     foot.appendChild(votes);
@@ -310,7 +318,73 @@
     li.querySelector('.pc-question-text').textContent = q.question_text;   // SEC-6: text only
     // HH:MM from the server's "YYYY-MM-DD HH:MM:SS" (Phase 5 D5): the server clock, no parsing.
     li.querySelector('.pc-question-time').textContent = String(q.created_at).slice(11, 16);
-    setUpvoteCount(li.querySelector('.pc-question-votes'), q.upvotes);
+    const button = li.querySelector('.pc-upvote');
+    if (!button.classList.contains('pc-pending')) {   // an upvote in flight sets it itself
+      setUpvoteButton(button, q.upvotes, q.upvoted === true);
+    }
+  }
+
+  // §7.6: "▲ 7", named "Upvote. 7 votes"; once upvoted it looks disabled and is named
+  // "Upvoted. 8 votes". aria-disabled, not disabled, so a focused button keeps focus (UI-4-3).
+  function setUpvoteButton(button, n, upvoted) {
+    const state = n + (upvoted ? ':1' : ':0');
+    if (button.getAttribute('data-state') === state) {
+      return;   // unchanged: touch nothing
+    }
+    button.setAttribute('data-state', state);
+    button.setAttribute('data-count', String(n));
+    button.textContent = '▲ ' + n;
+    button.setAttribute('aria-label', (upvoted ? 'Upvoted. ' : 'Upvote. ') + n + (n === 1 ? ' vote' : ' votes'));
+    button.classList.toggle('disabled', upvoted);
+    if (upvoted) {
+      button.setAttribute('aria-disabled', 'true');
+    } else {
+      button.removeAttribute('aria-disabled');
+    }
+  }
+
+  async function upvote(button) {
+    const li = button.closest('.pc-question-item');
+    const questionId = li ? parseInt(li.getAttribute('data-question-id'), 10) : NaN;
+    if (ended || isNaN(questionId) || button.classList.contains('pc-pending') ||
+        button.getAttribute('aria-disabled') === 'true') {
+      return;
+    }
+    button.classList.add('pc-pending');
+    button.setAttribute('aria-busy', 'true');
+    setSpinner(button, true);
+    try {
+      const data = await apiRequest('upvote_question.php', {
+        method: 'POST',
+        body: { lecture_id: lectureId, question_id: questionId }
+      });
+      // counted false means this browser had already upvoted: the same end state (FR-4.4 AC3).
+      button.removeAttribute('data-state');
+      setUpvoteButton(button, data.upvotes, true);
+    } catch (err) {
+      setSpinner(button, false);
+      if (err.code === 'LECTURE_ENDED') {
+        showEnded();
+      } else if (err.code === 'NOT_FOUND') {
+        pollNow();   // the question was answered or hidden: it leaves the list
+      } else {
+        const message = err.code === 'NOT_JOINED' ? TOAST_EXPIRED
+          : err.code === 'NETWORK' ? TOAST_NETWORK : UPVOTE_ERROR_DEFAULT;
+        showToast(message, 'danger', rejoinLink(err.code));
+      }
+    } finally {
+      button.classList.remove('pc-pending');
+      button.removeAttribute('aria-busy');
+    }
+  }
+
+  if (list !== null) {
+    list.addEventListener('click', function (event) {
+      const button = event.target.closest('button.pc-upvote');
+      if (button !== null) {
+        upvote(button);
+      }
+    });
   }
 
   function renderQuestions(questions) {

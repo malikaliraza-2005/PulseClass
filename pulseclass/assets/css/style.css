@@ -449,6 +449,16 @@ html:has(.pc-student-bar):not(:has(#pc-tabs)) { scroll-padding-top: 4rem; }
 /* Questions (design.md §7.6): text at most 65ch; long unbroken strings wrap; line breaks show
    as spaces (Phase 5 D2). */
 .pc-question-text { max-width: 65ch; overflow-wrap: anywhere; }
+/* Upvote (design.md §7.6): a 44x44 target at least. Once upvoted it looks disabled but stays
+   focusable (aria-disabled); the count keeps full contrast, only the outline fades. */
+.pc-upvote { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+.pc-upvote.disabled {
+  --bs-btn-disabled-opacity: 1;
+  --bs-btn-disabled-color: var(--pc-ink-muted);
+  --bs-btn-disabled-border-color: var(--pc-rule);
+  --bs-btn-disabled-bg: var(--pc-tray);
+}
+.pc-upvote.pc-pending { opacity: .65; pointer-events: none; }
 .pc-student-topic { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
 
 /* Vote buttons (FR-3.1, CSS-4, §7.1): stacked full width below 576px, one btn-group from sm */

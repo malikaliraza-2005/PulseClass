@@ -58,6 +58,10 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 | P5b-2 | Upvote button (44 px minimum), its accessible name, disabled after upvoting; the upvoted state on reload comes from the server (D1) | Frontend Developer | ∥ A | `student.js` |
 | P5b-3 | QA: TC-12. Security: attempts to stuff upvotes. | QA Tester, Security Reviewer | ∥ B → A | appended to the phase reports |
 
+### 5b build notes (2026-12-01)
+- Built: `api/upvote_question.php` (student check order, open-question check, one transaction with `INSERT IGNORE` and a conditional increment, `counted`); the upvote button in `student.js` (44×44 minimum, `aria-label` "Upvote. n votes" / "Upvoted. n votes", `aria-disabled` once upvoted, state from the server, plain counts once ended).
+- Lead checks: 29/29 API checks (TC-12 including a re-join, 20 parallel upvotes from one voter count once, every check-order case, answered and hidden give 404, ended gives 410, no token in any response). Browser at 360 px: keyboard upvote, the item moves to the top on the next poll with focus kept on its button, a second press does nothing, reload restores the state, a hidden question leaves without a toast, ended turns buttons into counts; no JS errors.
+
 ## 5c: Moderate (S7)
 
 | ID | Task | Agent | Group | Files |
