@@ -84,8 +84,8 @@ Fields: name (1–100 characters), email (valid format, 100 characters or fewer,
 
 **FR-2.3 Restore UI after refresh [S]**
 - AC1: Votes: `join.php` renders each topic's vote buttons with `.active` and `aria-pressed="true"` on the level this browser session last voted, read from its own `feedback` rows (Phase 4 D2). Nothing about votes is kept in `localStorage`.
-- AC2: Upvotes: after each successful upvote, JS saves the question ID in a JSON array under `localStorage['pulse_upvoted_<CODE>']`, and on load disables the saved upvote buttons.
-- AC3: `localStorage` is only a UI hint. If it is cleared, the server still holds the truth: a re-vote updates the vote, and a repeat upvote is not counted (TC-12).
+- AC2: Upvotes: `get_questions` returns `"upvoted": true` on each question this browser session already upvoted, read from its own `question_upvotes` rows (Phase 5 D1), and `student.js` renders those buttons disabled as "Upvoted".
+- AC3: Nothing is kept in `localStorage`. The server holds the truth: a re-vote updates the vote, and a repeat upvote is not counted (TC-12).
 
 ### Module 3: Pulse voting
 
@@ -133,7 +133,7 @@ This one table is the single source for labels, stored values and weights.
 **FR-4.4 Upvote [S]**
 - AC1: Each question in the student feed has an upvote **button** (not a toggle). There is no way to remove an upvote.
 - AC2: The server runs `INSERT IGNORE` into `question_upvotes`, and runs `UPDATE questions SET upvotes = upvotes + 1` only when the insert's `rowCount() === 1`. A transaction around the two statements is recommended.
-- AC3: A repeat upvote from the same token returns 200 with `"counted": false`, and the count is unchanged. This holds even after `localStorage` is cleared (TC-12).
+- AC3: A repeat upvote from the same token returns 200 with `"counted": false`, and the count is unchanged. This holds however the request is sent, for example re-posted from DevTools (TC-12).
 - AC4: Only `open` questions in the student's active lecture can be upvoted. Other questions return 404 `NOT_FOUND`.
 
 ### Module 5: Confusion Map (instructor live view)

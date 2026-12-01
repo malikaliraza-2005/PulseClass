@@ -218,6 +218,15 @@ ORDER BY upvotes DESC, created_at ASC, id ASC
 LIMIT 50;
 ```
 
+### 6.7a A voter's own upvotes (Phase 5 D1: get_questions marks them `upvoted`)
+```sql
+SELECT u.question_id
+FROM question_upvotes u
+JOIN questions q ON q.id = u.question_id
+WHERE q.lecture_id = ? AND u.voter_token = ?;
+```
+The token comes from the session only and is never output.
+
 ### 6.8 Answered-question list (instructor only)
 ```sql
 SELECT id AS question_id, question_text, upvotes, created_at

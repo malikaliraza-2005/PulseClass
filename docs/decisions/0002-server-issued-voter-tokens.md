@@ -17,6 +17,7 @@ It also contradicted the claim that it "prevents vote manipulation".
 - The token lives **only** in the PHP session and in DB rows. It is never sent to, accepted from or displayed to the client.
 - Student endpoints read the token from the session. If there is no token, they return 403 `NOT_JOINED`.
 - `localStorage` is only a UI hint, used to restore which buttons were selected.
+  - *Update 2026-12-01:* not used after all. Pressed votes (Phase 4 D2) and upvoted questions (Phase 5 D1) are restored by the server from the voter's own rows; the token still never leaves the server.
 
 ## Consequences
 - A script cannot choose or forge tokens. Each new token needs a fresh cookie jar, which raises the cost of ballot stuffing.

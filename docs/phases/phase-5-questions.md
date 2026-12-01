@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Not started |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-5/questions`. |
 | **Slices** | S5, S6, S7, run as three sub-slices in order: **5a → 5b → 5c** |
 | **Goal** | Students ask and upvote anonymous questions; the instructor sees them ranked and can answer or hide them |
 | **Requirements** | FR-2.3 (upvotes), FR-4.1 to FR-4.4, FR-6.1, FR-6.2, SEC-6, SEC-9 |
@@ -19,6 +19,18 @@
 
 Within each sub-slice, the Backend and Frontend build in parallel (group A). Review and QA follow (group B).
 
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | Which questions a student already upvoted comes from the server: `get_questions` returns `"upvoted": true/false` per question, from that browser's own `question_upvotes` rows (the token stays on the server). `localStorage` is no longer used anywhere. This matches Phase 4 D2. FR-2.3 AC2/AC3, api.md §2.4 and TC-12 are updated. |
+| D2 | Question text is stored exactly as typed (FR-4.1 AC3). Line breaks show as spaces (normal `white-space`), so a question full of line breaks cannot stretch a list item. |
+| D3 | `moderate_question` has no "lecture is active" check: that rule is for student writes, and the live page redirects to the summary once a lecture ends, so there is no button for it. |
+| D4 | The throttle's check-then-insert race (two posts in the same instant both pass) is accepted: the worst case is one extra question. Same reasoning as SEC-4-2. |
+| D5 | The time on a question is `HH:MM`, cut from the server's `created_at` string: the server's clock, no browser date parsing. |
+| D6 | Student poll errors: network or 500 keep polling with one toast per outage ("Couldn't reach the server. Check your Wi-Fi and try again."); 403 `NOT_JOINED` stops polling with the expired-session toast and **Rejoin**; 404 stops polling. design.md §8 is updated. |
+| D7 | The live questions panel sits in the right column under the join panel (§6.3), so it never changes the map's six-row budget. On 1366×768 with the join info showing it starts low; **Hide join info** frees the space. |
+
 ## 5a: Ask a question (S5)
 
 | ID | Task | Agent | Group | Files |
@@ -32,7 +44,7 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 | ID | Task | Agent | Group | Files |
 | --- | --- | --- | --- | --- |
 | P5b-1 | `upvote_question.php`: open-question check, transaction, `INSERT IGNORE`, increment only if `rowCount() === 1`, `counted` flag | Backend Developer | ∥ A | `api/upvote_question.php` |
-| P5b-2 | Upvote button (44 px minimum), its accessible name, disabled after upvoting, `localStorage` disable on reload | Frontend Developer | ∥ A | `student.js` |
+| P5b-2 | Upvote button (44 px minimum), its accessible name, disabled after upvoting; the upvoted state on reload comes from the server (D1) | Frontend Developer | ∥ A | `student.js` |
 | P5b-3 | QA: TC-12. Security: attempts to stuff upvotes. | QA Tester, Security Reviewer | ∥ B → A | appended to the phase reports |
 
 ## 5c: Moderate (S7)
@@ -53,7 +65,7 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 ## Gate 5 (exit criteria)
 - [ ] TC-09 to TC-13 pass.
 - [ ] `<img src=x onerror=alert(1)>` shows as literal text on both pages.
-- [ ] An upvote counts once, even after `localStorage` is cleared.
+- [ ] An upvote counts once, even when re-sent from DevTools or a reloaded page.
 - [ ] Moderation is owner-only and protected by CSRF.
 - [ ] Regression: TC-06 and TC-07 still pass.
 - [ ] No open Critical or High findings. Docs synced, and the owner approves.

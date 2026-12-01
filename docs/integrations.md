@@ -62,7 +62,7 @@ Rules:
 | API | Where | Fallback |
 | --- | --- | --- |
 | `fetch`, `Promise`, `async/await` | `api.js` | None needed: every target browser supports them (NFR-6) |
-| `localStorage` | `student.js` (UI restore only) | Wrap in `try/catch`. If it is unavailable, skip the restore. The server still holds the truth. |
+| `localStorage` | Not used (Phase 4 D2, Phase 5 D1: votes and upvotes are restored by the server) | If a later feature uses it, wrap it in `try/catch`; it is only ever a UI hint. |
 | `Element.dataset` | All page scripts | n/a |
 
 There is **no `crypto.randomUUID`** and no other secure-context-only API, because the demo runs on plain HTTP over a LAN IP, where those APIs are unavailable. Tokens are generated server-side ([ADR-0002](decisions/0002-server-issued-voter-tokens.md)).

@@ -114,11 +114,13 @@ Success 200:
     "lecture_status": "active",
     "questions": [
       { "question_id": 108, "question_text": "What is the difference between PDO prepare and query?",
-        "upvotes": 7, "created_at": "2026-11-30 10:15:22" }
+        "upvotes": 7, "created_at": "2026-11-30 10:15:22", "upvoted": false }
     ]
   }
 }
 ```
+`upvoted` is `true` when this browser session already upvoted the question ([database.md §6.7a](database.md#67a-a-voters-own-upvotes); Phase 5 D1). The token is used in the query and never returned.
+
 Errors: 400 (`lecture_id` missing or not a positive integer), 403 `NOT_JOINED`, 404 `NOT_FOUND`, 405, 500.
 
 ### 2.5 `GET api/get_live_stats.php?lecture_id=12`
