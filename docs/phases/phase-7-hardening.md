@@ -26,6 +26,7 @@
 | D3 | Lighthouse is run by the owner from Chrome DevTools (Incognito, no extensions); the SEO reviewer measures LCP, CLS and the rest through headless Chrome meanwhile. No npm download. |
 | D4 | SEC-1-2 and SEC-1-3 are fixed in XAMPP's Apache config (`ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`) after a backup, with the steps added to `integrations.md`. |
 | D5 | SEC-1-7: strict `sql_mode` is set per connection in `db.php` (app only, not the server). |
+| D7 | (2026-12-02) SEC-7-1: XAMPP's own pages are restricted to the laptop (`Require local`, `httpd-xampp.conf`, backed up first). SEC-7-2 and SEC-7-4 are accepted as they are. |
 | D6 | The deferred Low UI items (UI-3-6, UI-3-10, UI-4-12, UI-4-7 3 m part) are re-checked by the UI reviewer; cheap fixes are made, the rest stay deferred to Phase 8. The 3 m check is the owner's. |
 
 ## Tasks

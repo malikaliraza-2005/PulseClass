@@ -22,6 +22,7 @@ This page is the owner's checklist for the two Phase 7 checks that need real dev
 | 7 | Instructor | Click **End lecture** (top bar), then **End lecture** in the dialog. | The laptop opens the summary. Within 5 s every phone says "This session has ended." |
 | 8 | Instructor | On the summary, click **Print** and look at the preview. | No menu or buttons in the preview; band words such as "Needs attention" are printed. |
 | 9 | Late student | Try to join with the same code. | "That session has ended." |
+| 10 | Any phone | Open `http://<address>/dashboard/` (XAMPP's own page). | **403 Forbidden**: XAMPP's pages are for the laptop only (SEC-7-1). |
 
 Write down anything that looked wrong, with the step number and the device, and send it to the Lead.
 
