@@ -8,9 +8,9 @@
  */
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/lectures.php';
 
-$lectureId = filter_var($_GET['lecture_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$lecture = require_owner(db(), $lectureId === false ? 0 : (int) $lectureId);
+$lecture = require_owner(db(), lecture_id_param($_GET));
 $instructor = current_instructor();
 
 // FR-1.6 AC5: an ended lecture has no live view.
@@ -18,9 +18,7 @@ if ($lecture['status'] === 'ended') {
     redirect('summary.php?lecture_id=' . $lecture['id']);
 }
 
-$stmt = db()->prepare('SELECT id, topic_name FROM topics WHERE lecture_id = ? ORDER BY id');
-$stmt->execute([$lecture['id']]);
-$topics = $stmt->fetchAll();
+$topics = lecture_topics(db(), $lecture['id']);
 
 $code = (string) $lecture['lecture_code'];
 $joinUrl = join_url($code);
@@ -39,7 +37,7 @@ $showAnonymityNote = false;
 /* ---- view ---- */
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="container-xxl py-4">
+<div class="container-fluid px-3 px-lg-4 py-4">
     <h1 class="mb-3 text-break"><?= e($lecture['title']) ?></h1>
 
 <?php if ($showLocalhostWarning): ?>
@@ -57,7 +55,7 @@ require __DIR__ . '/../includes/header.php';
                                 aria-expanded="true" aria-controls="join-details">Hide join info</button>
                     </div>
                     <div class="collapse show" id="join-details">
-                        <p class="pc-pin mt-3 mb-2" aria-label="Code <?= e(implode(' ', str_split($code))) ?>"><?= e($code) ?></p>
+                        <p class="pc-pin mt-3 mb-2"><span aria-hidden="true"><?= e($code) ?></span><span class="visually-hidden">Code <?= e(implode(' ', str_split($code))) ?></span></p>
                         <p class="mb-3 text-break"><?= e($joinUrl) ?></p>
                         <div id="pc-qr" class="pc-qr" data-join-url="<?= e($joinUrl) ?>"></div>
                     </div>
@@ -67,7 +65,7 @@ require __DIR__ . '/../includes/header.php';
 
         <div class="col-lg-8 order-lg-1">
             <h2 class="visually-hidden">Topics</h2>
-            <ol class="list-unstyled mb-0">
+            <ol class="list-unstyled mb-0 pc-topic-list">
 <?php foreach ($topics as $topic): ?>
                 <li class="pc-topic-row" data-topic-id="<?= e((string) $topic['id']) ?>" data-band="none">
                     <div class="d-flex align-items-baseline justify-content-between gap-3">

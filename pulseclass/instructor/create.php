@@ -7,6 +7,7 @@
  */
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/lectures.php';
 
 $instructor = require_login();
 
@@ -19,6 +20,7 @@ const CODE_ATTEMPTS = 5;
 $title = '';
 $topics = ['', '', ''];
 $errors = [];          // 'title' => message, 'topics' => message (whole list)
+$countError = false;   // a wrong number of topics marks every row (QA-3-1)
 $topicErrors = [];     // row index => message
 $formError = '';       // a server problem shown at the top
 
@@ -37,23 +39,26 @@ if (is_post()) {
     if ($title === '') {
         $errors['title'] = 'Enter a title.';
     } elseif (mb_strlen($title, 'UTF-8') > TITLE_MAX_CHARS) {
-        $errors['title'] = 'Use 150 characters or fewer.';
+        $errors['title'] = 'Use ' . TITLE_MAX_CHARS . ' characters or fewer.';
     }
 
     $count = count($topics);
     if ($count < TOPICS_MIN || $count > TOPICS_MAX) {
-        $errors['topics'] = 'Add 3 to 6 topics.';
+        $errors['topics'] = 'Add ' . TOPICS_MIN . ' to ' . TOPICS_MAX . ' topics.';
+        $countError = true;
     }
+    // "or remove this row" only when removing is possible (UI-3-8).
+    $missingMessage = $count > TOPICS_MIN ? 'Enter a topic name, or remove this row.' : 'Enter a topic name.';
 
     // Each row: present, not too long, and not a case-insensitive repeat of an earlier row.
     $seen = [];
     foreach ($topics as $i => $topic) {
         if ($topic === '') {
-            $topicErrors[$i] = 'Enter a topic name, or remove this row.';
+            $topicErrors[$i] = $missingMessage;
             continue;
         }
         if (mb_strlen($topic, 'UTF-8') > TOPIC_MAX_CHARS) {
-            $topicErrors[$i] = 'Use 100 characters or fewer.';
+            $topicErrors[$i] = 'Use ' . TOPIC_MAX_CHARS . ' characters or fewer.';
             continue;
         }
         $key = mb_strtolower($topic, 'UTF-8');
@@ -78,7 +83,7 @@ if (is_post()) {
                     $insertLecture->execute([$instructor['id'], $title, generate_code()]);
                     $lectureId = (int) $pdo->lastInsertId();
                 } catch (PDOException $ex) {
-                    if ($ex->getCode() !== '23000') {
+                    if (!is_duplicate_key($ex)) {
                         throw $ex;
                     }
                 }
@@ -95,16 +100,21 @@ if (is_post()) {
                         $insertTopic->execute([$lectureId, $topic]);
                     }
                 } catch (PDOException $ex) {
-                    if ($ex->getCode() !== '23000') {
+                    if (!is_duplicate_key($ex)) {
                         throw $ex;
                     }
-                    // The lecture row is already in, so this 23000 is the topic key: the database
-                    // treats more names as equal than PHP does (accents, e.g. "é" and "e").
+                    // The lecture row is already in, so this duplicate is the topic key: the
+                    // database treats more names as equal than PHP does ("Café" and "Cafe").
                     $pdo->rollBack();
-                    $errors['topics'] = 'Two topics are too similar (they differ only in accents or case). Rename one.';
+                    foreach (collation_duplicates($pdo, $topics) as $later => $earlier) {
+                        $topicErrors[$later] = 'Too similar to topic ' . ($earlier + 1) . '. Rename one of them.';
+                    }
+                    if ($topicErrors === []) {
+                        $errors['topics'] = 'Two topics are too similar. Rename one of them.';
+                    }
                 }
 
-                if (!isset($errors['topics'])) {
+                if (!isset($errors['topics']) && $topicErrors === []) {
                     $pdo->commit();
                     redirect('live.php?lecture_id=' . $lectureId);
                 }
@@ -117,8 +127,9 @@ if (is_post()) {
         }
     }
 
-    // A tampered list can have more rows than the form allows; never show fewer than 3.
+    // Never show fewer than 3 rows; padded rows are empty, so mark them (UI-3-9).
     while (count($topics) < TOPICS_MIN) {
+        $topicErrors[count($topics)] = 'Enter a topic name.';
         $topics[] = '';
     }
 }
@@ -137,6 +148,7 @@ if (isset($errors['title'])) {
 if (isset($errors['topics'])) {
     $summaryLinks[] = ['#topic-1', 'Topics: ' . $errors['topics']];
 }
+ksort($topicErrors);
 foreach ($topicErrors as $i => $message) {
     $summaryLinks[] = ['#topic-' . ($i + 1), 'Topic ' . ($i + 1) . ': ' . $message];
 }
@@ -168,7 +180,7 @@ require __DIR__ . '/../includes/header.php';
                 <label for="title" class="form-label">Title</label>
                 <input type="text" id="title" name="title"
                        class="form-control<?= isset($errors['title']) ? ' is-invalid' : '' ?>"<?= isset($errors['title']) ? ' aria-invalid="true"' : '' ?>
-                       value="<?= e($title) ?>" required maxlength="150" autocomplete="off"
+                       value="<?= e($title) ?>" required maxlength="<?= TITLE_MAX_CHARS ?>" autocomplete="off"
                        data-missing-message="Enter a title." data-feedback="title-feedback"
                        aria-describedby="title-feedback"<?= $summaryLinks === [] && $formError === '' ? ' autofocus' : '' ?>>
                 <div id="title-feedback" class="invalid-feedback"><?= e($errors['title'] ?? '') ?></div>
@@ -176,18 +188,23 @@ require __DIR__ . '/../includes/header.php';
 
             <fieldset class="mb-4" aria-describedby="topics-help topics-feedback">
                 <legend class="form-label fs-6 fw-semibold mb-2">Topics</legend>
-                <ol class="list-unstyled mb-2" id="topic-list" data-min="<?= TOPICS_MIN ?>" data-max="<?= TOPICS_MAX ?>">
+                <ol class="list-unstyled mb-2" id="topic-list" data-min="<?= TOPICS_MIN ?>" data-max="<?= TOPICS_MAX ?>"
+                    data-help-full="That's the maximum of <?= TOPICS_MAX ?> topics."
+                    data-remove-title="A lecture needs at least <?= TOPICS_MIN ?> topics."
+                    data-missing-removable="Enter a topic name, or remove this row."
+                    data-missing-fixed="Enter a topic name."
+                    data-duplicate="This topic is already in the list.">
 <?php foreach ($topics as $i => $topic): ?>
-<?php $n = $i + 1; $hasError = isset($topicErrors[$i]); ?>
+<?php $n = $i + 1; $hasError = isset($topicErrors[$i]) || $countError; ?>
                     <li class="mb-3 pc-topic-field">
                         <label for="topic-<?= $n ?>" class="form-label">Topic <?= $n ?></label>
                         <div class="d-flex align-items-start gap-2">
                             <div class="flex-grow-1">
                                 <input type="text" id="topic-<?= $n ?>" name="topics[]"
                                        class="form-control<?= $hasError ? ' is-invalid' : '' ?>"<?= $hasError ? ' aria-invalid="true"' : '' ?>
-                                       value="<?= e($topic) ?>" required maxlength="100" autocomplete="off"
-                                       data-missing-message="Enter a topic name, or remove this row."
-                                       data-feedback="topic-<?= $n ?>-feedback" aria-describedby="topic-<?= $n ?>-feedback">
+                                       value="<?= e($topic) ?>" required maxlength="<?= TOPIC_MAX_CHARS ?>" autocomplete="off"
+                                       data-missing-message="Enter a topic name."
+                                       data-feedback="topic-<?= $n ?>-feedback" aria-describedby="topic-<?= $n ?>-feedback<?= $countError ? ' topics-feedback' : '' ?>">
                                 <div id="topic-<?= $n ?>-feedback" class="invalid-feedback"><?= e($topicErrors[$i] ?? '') ?></div>
                             </div>
                             <button type="button" class="btn btn-link" data-pc-remove-topic hidden>Remove<span class="visually-hidden"> topic <?= $n ?></span></button>
@@ -197,7 +214,7 @@ require __DIR__ . '/../includes/header.php';
                 </ol>
                 <div id="topics-feedback" class="pc-field-error mb-2"<?= isset($errors['topics']) ? '' : ' hidden' ?>><?= e($errors['topics'] ?? '') ?></div>
                 <button type="button" class="btn btn-outline-primary" id="add-topic" hidden>Add topic</button>
-                <div id="topics-help" class="form-text" aria-live="polite">3 to 6 topics, in the order you'll teach them.</div>
+                <div id="topics-help" class="form-text" aria-live="polite"><?= TOPICS_MIN ?> to <?= TOPICS_MAX ?> topics, in the order you'll teach them.</div>
             </fieldset>
 
             <button type="submit" class="btn btn-primary">Create lecture</button>

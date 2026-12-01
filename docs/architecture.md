@@ -72,7 +72,9 @@ pulseclass/
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
 │   │                          # the instructor navbar (name + Log out form) when $instructor is set
-│   └── footer.php             # Bootstrap bundle, page scripts, anonymity note
+│   ├── lectures.php           # lecture_id_param(), lecture_topics(), collation_duplicates()
+│   └── footer.php             # Anonymity note (student pages), toast container, Bootstrap bundle,
+│                              # vendor scripts, api.js, page scripts
 ├── instructor/
 │   ├── register.php  login.php  logout.php  dashboard.php
 │   └── create.php    live.php   end.php     summary.php
@@ -86,7 +88,8 @@ pulseclass/
 │   ├── img/og-image.png       # 1200×627 social preview (SEO-7); rendered from HTML in headless Chrome (no GD)
 │   ├── js/
 │   │   ├── api.js             # apiRequest(): fetch + JSON + CSRF header + error codes + 401 redirect; showToast()
-│   │   ├── forms.js           # Client-side validation (form.pc-validate), password Show toggle; PIN uppercase
+│   │   ├── forms.js           # Client-side validation (form.pc-validate), password Show toggle,
+│   │   │                      # PIN paste clean-up (data-pc-code); CSS shows the PIN in uppercase
 │   │   ├── student.js         # Voting, questions, counter, upvotes, 5 s poll, localStorage restore
 │   │   ├── live.js            # 3 s poll, Confusion Map rendering, moderation, QR
 │   │   ├── create.js          # Add/remove topic fields (3–6), duplicate-topic check
@@ -114,7 +117,8 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 | **Config** | `config.php` | Define constants | Contain logic, or be referenced anywhere except `init.php` |
 | **Bootstrap layer** | `includes/init.php` | Load config and includes; set the timezone, session name, save path and cookie params, and the error mode; install the error handlers; start the session | Output anything, except the plain-text 500 when `config.php` is missing and the handlers' error responses |
 | **Data access** | `includes/db.php` | Create the single PDO via `db()` | Hold business rules |
-| **Auth and guards** | `includes/auth.php` | Login, owner, CSRF, voter-token and active-lecture guards. Guards **terminate** the request (redirect for pages, `json_error` for API) | Render HTML beyond a minimal 403 page |
+| **Auth and guards** | `includes/auth.php` | Login, owner, CSRF, voter-token and active-lecture guards. Guards **terminate** the request (redirect for pages, `json_error` for API) | Render HTML beyond the minimal 403/404 page (`error_page()`) |
+| **Lecture data** | `includes/lectures.php` | Shared lecture queries (topics in order, the `lecture_id` parameter, collation duplicates) | Output anything or touch `$_SESSION` |
 | **Domain helpers** | `includes/functions.php` | Pure helpers: escaping, JSON I/O, code generation, scoring and bands | Touch `$_SESSION`, or echo outside the JSON helpers |
 | **Pages** | `index.php`, `join.php`, `instructor/*.php` | Handle GET render and form POST → redirect (Post/Redirect/Get); include `header.php`/`footer.php` | Return JSON |
 | **API** | `api/*.php` | Return the JSON envelope only; define `IS_API` before including `init.php` | Return HTML, redirect, or print warnings |
@@ -128,7 +132,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 
 ### 6.1 Page request (`instructor/live.php` as an example)
 1. `require __DIR__ . '/../includes/init.php';` loads the config, starts the session and makes `db()` available.
-2. A guard runs: `require_owner(db(), $lectureId)`. It redirects to `login.php` if the user is not logged in, or ends with a 403 page if they are not the owner.
+2. A guard runs: `require_owner(db(), $lectureId)`. It redirects to `login.php` if the user is not logged in, ends with a 404 page if the lecture does not exist, or a 403 page if they are not the owner.
 3. The page queries the data with prepared statements.
 4. It sets `$pageTitle`, `$pageScripts`, `$meta` (robots, description; SEO-1 to SEO-3) and optionally `$htmlClass`, then includes `header.php`, the body markup (all output through `e()`) and `footer.php`.
 5. Form POSTs check CSRF, validate, write, and then **redirect** (PRG). On a validation error they re-render the form with `is-invalid`.
@@ -154,7 +158,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 | Concern | Mechanism |
 | --- | --- |
 | Instructor identity | `$_SESSION['instructor_id']`, set on login after `session_regenerate_id(true)`. `current_instructor()` looks the row up once per request (for the navbar name, passed to `header.php` as `$instructor`); if the row no longer exists, the login is dropped. A logged-in instructor who opens `login.php` or `register.php` is redirected to the dashboard. |
-| Page guard | `require_login()` redirects to `login.php`. `require_owner($pdo, $lectureId)` additionally checks `lectures.instructor_id` and returns 403. |
+| Page guard | `require_login()` redirects to `login.php`. `require_owner($pdo, $lectureId)` additionally returns 404 for a missing lecture and 403 when `lectures.instructor_id` is someone else. |
 | API guard | The same functions return JSON instead: 401 `UNAUTHENTICATED` or 403 `FORBIDDEN` (they check `IS_API`) |
 | CSRF | `$_SESSION['csrf']` is created at login. Forms carry a hidden `csrf` field, and `fetch` sends the `X-CSRF-Token` header from `<meta name="csrf-token">`. Checked with `hash_equals`. |
 | Student identity | `voter_token($lectureId)` reads `$_SESSION['voter_tokens'][$lectureId]`. If it is missing, the request gets 403 `NOT_JOINED`. Only `join.php` issues tokens. See [ADR-0002](decisions/0002-server-issued-voter-tokens.md). |
@@ -165,7 +169,7 @@ Pages are never cached: `init.php` sets `session_cache_limiter('nocache')`, so e
 
 ### 7.2 Error handling
 - **API:** every error leaves through `json_error()` with a code from the fixed list in [api.md](api.md). Uncaught exceptions go to the JSON exception handler, which logs them and returns 500 `SERVER_ERROR`. The client never sees SQL, stack traces or file paths.
-- **Pages:** all page output is buffered (`ob_start()` in `init.php`), so an error after output has started still gives the clean 500 page, and `redirect()` works after output. Validation errors re-render the form with Bootstrap validation classes. Auth failures redirect to login or show a 403 page. Unexpected errors (uncaught exceptions and fatal errors) are logged and the user gets a self-contained HTTP 500 page, "Something went wrong", with no details. Warnings and notices are logged and never shown. Error display is off for every request, in `init.php` and in the root `.htaccess` (which also covers parse errors), and `zend.exception_ignore_args` is on, so no path, trace or argument reaches the browser.
+- **Pages:** all page output is buffered (`ob_start()` in `init.php`), so an error after output has started still gives the clean 500 page, and `redirect()` works after output. Validation errors re-render the form with Bootstrap validation classes. Auth failures redirect to login or show a 403 page; a missing lecture shows a 404 page. A duplicate-key error is recognised by MariaDB errno 1062 (`is_duplicate_key()`), never by SQLSTATE 23000 alone, which also covers foreign-key failures. Unexpected errors (uncaught exceptions and fatal errors) are logged and the user gets a self-contained HTTP 500 page, "Something went wrong", with no details. Warnings and notices are logged and never shown. Error display is off for every request, in `init.php` and in the root `.htaccess` (which also covers parse errors), and `zend.exception_ignore_args` is on, so no path, trace or argument reaches the browser.
 - **JS:** `apiRequest()` turns every response into either data or a thrown error carrying the `code`. Page scripts branch on `code` and never on `message`. A 401 redirects to login.
 
 ### 7.3 Logging

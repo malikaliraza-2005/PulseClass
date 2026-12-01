@@ -8,6 +8,7 @@
  *   user types. PHP is the authority; this is only a convenience.
  * - data-match="<id>" on a field: it must equal that field (password confirmation).
  * - A page script may call setCustomValidity(message) on a field; that message is shown.
+ * - input[data-pc-code]: a pasted code keeps only letters and digits.
  * - button[data-pc-password-toggle="<id>"] (rendered hidden, aria-pressed="false"): shows or
  *   hides that password field. Without JS the button stays hidden.
  */
@@ -106,8 +107,10 @@
     });
 
     form.addEventListener('input', function (event) {
+      // The target is a field, or (from page scripts) a container: then only re-check.
       const field = event.target;
-      if (submitted || field.classList.contains('is-invalid')) {
+      const isField = fieldsOf(form).indexOf(field) !== -1;
+      if (isField && (submitted || field.classList.contains('is-invalid'))) {
         showState(field);
       }
       // Editing one field can fix or break another: re-check its confirmation, and every
@@ -121,6 +124,25 @@
           showState(other);
         }
       });
+    });
+  }
+
+  // A pasted code keeps only its letters and digits, before maxlength can cut it short
+  // (" K7QM3X" would otherwise become " K7QM3"). The server also trims (FR-2.1 AC2).
+  function setUpCodeInput(input) {
+    input.addEventListener('paste', function (event) {
+      const data = event.clipboardData ? event.clipboardData.getData('text') : '';
+      if (!data) {
+        return;
+      }
+      event.preventDefault();
+      const max = input.maxLength > 0 ? input.maxLength : 6;
+      const start = input.selectionStart === null ? input.value.length : input.selectionStart;
+      const end = input.selectionEnd === null ? input.value.length : input.selectionEnd;
+      const cleaned = data.replace(/[^A-Za-z0-9]/g, '');
+      const value = (input.value.slice(0, start) + cleaned + input.value.slice(end)).slice(0, max);
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     });
   }
 
@@ -142,4 +164,5 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('form.pc-validate'), setUpForm);
   Array.prototype.forEach.call(document.querySelectorAll('[data-pc-password-toggle]'), setUpPasswordToggle);
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-pc-code]'), setUpCodeInput);
 }());

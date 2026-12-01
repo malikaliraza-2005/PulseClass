@@ -1,8 +1,10 @@
 <?php
 /**
- * Pure helpers: output escaping, JSON input/output and asset versioning.
+ * Domain helpers: escaping, JSON input/output, request reading (post_string, clean_text,
+ * normalize_email, is_post, request_host), redirects, asset versioning, PIN generation,
+ * the join URL and the duplicate-key test. Database queries live in lectures.php and auth.php.
  *
- * No $_SESSION access here, and nothing is echoed outside the JSON helpers
+ * No $_SESSION access here, and nothing is echoed outside the JSON helpers and redirect()
  * (architecture.md §5). Error codes come only from api.md §1.1.
  */
 
@@ -221,16 +223,41 @@ function request_host(): string
 }
 
 /**
- * True when the page was opened via localhost, 127.0.0.1 or [::1] (FR-1.6 AC4):
- * a join URL built from that host cannot work on a phone.
+ * True when the page was opened through a name or address that only this computer can
+ * reach (FR-1.6 AC4): localhost and *.localhost, any 127.x / ::1 loopback address
+ * (also IPv4-mapped), and the unspecified 0.0.0.0 / ::. A join URL built from such a
+ * host cannot work on a phone (SEC-3-1).
  */
 function is_localhost_request(): bool
 {
     if (defined('APP_PUBLIC_URL') && APP_PUBLIC_URL !== '') {
         return false;
     }
-    $host = strtolower(preg_replace('/:[0-9]+\z/', '', request_host()) ?? '');
-    return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+    $host = strtolower(request_host());
+    if (str_starts_with($host, '[')) {
+        $host = substr($host, 1, (int) strpos($host, ']') - 1);     // [ipv6]:port -> ipv6
+    } else {
+        $host = preg_replace('/:[0-9]+\z/', '', $host) ?? '';        // name:port -> name
+    }
+    $host = rtrim($host, '.');
+
+    if ($host === 'localhost' || str_ends_with($host, '.localhost')) {
+        return true;
+    }
+    if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+        return false;                                                // a LAN or public name
+    }
+    if (str_starts_with($host, '::ffff:')) {
+        $host = substr($host, 7);                                    // IPv4-mapped IPv6
+    }
+    $packed = @inet_pton($host);
+    if ($packed === false) {
+        return false;
+    }
+    if (strlen($packed) === 4) {
+        return $packed[0] === "\x7f" || $packed === "\0\0\0\0";      // 127.0.0.0/8, 0.0.0.0
+    }
+    return $packed === inet_pton('::1') || $packed === inet_pton('::');
 }
 
 /**
@@ -247,3 +274,11 @@ function join_url(string $code): string
     return $base . '/join.php?code=' . rawurlencode($code);
 }
 
+/**
+ * True when a PDOException is a duplicate-key error (MySQL/MariaDB errno 1062).
+ * SQLSTATE 23000 alone also covers foreign-key and NOT NULL failures (SEC-3-2).
+ */
+function is_duplicate_key(PDOException $ex): bool
+{
+    return $ex->getCode() === '23000' && (int) ($ex->errorInfo[1] ?? 0) === 1062;
+}

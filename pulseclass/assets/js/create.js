@@ -14,12 +14,18 @@
     return;
   }
 
-  const MIN = parseInt(list.getAttribute('data-min'), 10) || 3;
-  const MAX = parseInt(list.getAttribute('data-max'), 10) || 6;
+  // Limits and wording come from create.php (PHP owns the rules).
+  const MIN = parseInt(list.getAttribute('data-min'), 10);
+  const MAX = parseInt(list.getAttribute('data-max'), 10);
   const HELP_DEFAULT = help.textContent;
-  const HELP_FULL = "That's the maximum of 6 topics.";
-  const REMOVE_TITLE = 'A lecture needs at least 3 topics.';
-  const DUPLICATE_MESSAGE = 'This topic is already in the list.';
+  const HELP_FULL = list.getAttribute('data-help-full');
+  const REMOVE_TITLE = list.getAttribute('data-remove-title');
+  const MISSING_REMOVABLE = list.getAttribute('data-missing-removable');
+  const MISSING_FIXED = list.getAttribute('data-missing-fixed');
+  const DUPLICATE_MESSAGE = list.getAttribute('data-duplicate');
+  if (isNaN(MIN) || isNaN(MAX)) {
+    return;
+  }
 
   function rows() {
     return Array.prototype.slice.call(list.querySelectorAll('.pc-topic-field'));
@@ -57,6 +63,8 @@
 
     rows().forEach(function (row) {
       const remove = row.querySelector('[data-pc-remove-topic]');
+      // "or remove this row" only while Remove works (UI-3-8).
+      inputOf(row).setAttribute('data-missing-message', atMin ? MISSING_FIXED : MISSING_REMOVABLE);
       remove.disabled = atMin;
       if (atMin) {
         remove.title = REMOVE_TITLE;
@@ -125,6 +133,9 @@
     renumber();
     checkDuplicates();
     updateButtons();
+    // No input event fires on a removal: ask forms.js to re-check the rows still marked
+    // invalid (a removed duplicate frees its twin, UI-3-7).
+    list.dispatchEvent(new Event('input', { bubbles: true }));
     // Keep focus in the list: the row that moved up, or the new last row.
     const remaining = rows();
     inputOf(remaining[Math.min(index, remaining.length - 1)]).focus();

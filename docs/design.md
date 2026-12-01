@@ -335,8 +335,8 @@ Breakpoints are Bootstrap's: `sm` 576, `md` 768, `lg` 992, `xl` 1200, `xxl` 1400
 
 ```
 ┌──────────────────────────────────┐   mobile 360 px
-│ Web Technologies Lecture 5       │   title, step 1, sticky top bar
-│ You're anonymous. Code K7QM3X    │   ink-muted, one line
+│ You're anonymous. Code K7QM3X    │   sticky one-line bar, ink-muted
+│ Web Technologies Lecture 5       │   h1, step 2, scrolls with the page
 ├──────────────────────────────────┤
 │ [ Topics ] [ Questions 4 ]       │   sticky nav-pills, anchor links
 ├──────────────────────────────────┤
@@ -366,6 +366,7 @@ Breakpoints are Bootstrap's: `sm` 576, `md` 768, `lg` 992, `xl` 1200, `xxl` 1400
 - From `sm` (576 px) up, the three vote buttons sit side by side as one `btn-group` (CSS-4).
 - Topic names use step 1 (20 px) and weight 600.
 - **Topic order** is the instructor's order. The page never shows any counts per topic (principle 4).
+- Only the one-line "You're anonymous. Code …" bar is sticky, so its height is fixed and `scroll-padding-top` can match it whatever the title length (a 150-character title would make a sticky title bar too tall). The title is the page's `h1`, below the bar.
 - The sticky two-tab bar exists because a 6-topic page is long on a phone. Both tabs are plain anchors, so no JS is needed. The question count in the tab updates with each poll.
 - **Ended state:** the vote, question and upvote controls are removed. An `alert-secondary` box appears at the top, reading "This session has ended. Thanks for taking part." The question list stays readable but static.
 
@@ -477,7 +478,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 | 7.1 | **Vote control** | `btn-group` of 3 `btn btn-lg btn-outline-{success,warning,danger}` | `aria-pressed` toggles. The selected button is filled and gains a "✓ " prefix (the prefix is visual; the accessible name stays the label). While the request is in flight, the clicked button shows `spinner-border-sm` and the group is `disabled`. On error, the previous state is restored and a toast appears. |
 | 7.2 | **Topic row** (live page) | `pc-topic-row` + `progress` + `progress-stacked` | See §6.3. It gets `data-band` = good, watch, attention or none, and the CSS keys off that attribute for the accent colour and the breathing. `aria-valuenow`, `aria-valuemin` and `aria-valuemax` are set on `.progress` and removed when the score is null. Each row has `aria-label` "SQL Injection Prevention, score 32, needs attention". |
 | 7.3 | **Breakdown strip** | `progress-stacked` with 3 `.progress` children | Height 6 px, no labels. It is `aria-hidden="true"`, because line 4 carries the same data as text. |
-| 7.4 | **PIN display** | `pc-pin` | Atkinson Mono 600, `clamp(2.75rem, 7vw, 6rem)`, `letter-spacing: .15em`. Selectable text: an instructor may want to paste it. |
+| 7.4 | **PIN display** | `pc-pin` | Atkinson Mono 600, `clamp(2.75rem, 7vw, 6rem)`, `letter-spacing: .15em`, never wrapping. In the live join panel it is `clamp(2.75rem, 5vw, 6rem)`, because the panel is a third of a full-width page (the live page uses `container-fluid`, so the panel and PIN grow with a projector). Selectable text: an instructor may want to paste it. The QR beside it is 192 px, 240 px from `lg` and 320 px from `xxl`. |
 | 7.5 | **PIN input** | `form-control pc-pin-input` | See §6.1. |
 | 7.6 | **Question item** (student) | `list-group-item` | Text (`textContent`, 65ch), then the time in muted text, then the upvote button `btn btn-outline-primary` (min 44×44) reading "▲ 7" with `aria-label` "Upvote. 7 votes". After an upvote it is disabled, shows "▲ 8", and its `aria-label` becomes "Upvoted. 8 votes". |
 | 7.7 | **Question item** (instructor) | `list-group-item` | The upvote count is shown first, large: it is the ranking key. Then the text. Then **Mark answered** (`btn-sm btn-outline-primary`) and **Hide** (`btn-sm btn-link text-danger`), each at least 44 px tall on touch. While a request is pending, the item gets reduced opacity and its buttons are disabled. |
@@ -495,7 +496,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 | Index | n/a (form) | n/a | Redirects to the join page | `?error=invalid_code`: "No session found with that PIN. Check the code on the screen." `?error=ended`: "That session has ended." |
 | Join: topics | Server-rendered, so there is no loading state | n/a (3–6 topics always exist) | The pressed button is filled with "✓" | 410: the ended state (§6.2). 403 `NOT_JOINED`: a toast "Your session expired. Reopen the join link." with a **Rejoin** link. 400 or 500: a toast; the selection is restored. |
 | Join: questions | "Loading questions…" with `spinner-border-sm` (first poll only) | "No questions yet. Be the first to ask." | Toast "Question posted"; the list refreshes | 429: "Please wait 30 seconds between questions." 400: the inline message under the textarea. |
-| Live: map | Rows are server-rendered with names. The numeral shows `…` and the bar shows a neutral track until the first poll (≤ 300 ms). | Every topic is "No votes yet". A note under the header reads "Waiting for votes. Share the code on the left." | Values update in place | Network: "Reconnecting…" plus one toast. 401: redirect to login. 410/ended: polling stops, and a banner reads "Lecture ended. **View summary**". |
+| Live: map | Rows are server-rendered with names. The numeral shows `…` and the bar shows a neutral track until the first poll (≤ 300 ms). | Every topic is "No votes yet". A note under the header reads "Waiting for votes. Share the join code." | Values update in place | Network: "Reconnecting…" plus one toast. 401: redirect to login. 410/ended: polling stops, and a banner reads "Lecture ended. **View summary**". |
 | Live: questions | Same first-poll spinner | "No questions yet." | Moderated items leave the list. The "Answered (n)" count increases. | 403 `CSRF_INVALID`: "Your page expired. Reload and try again." |
 | Dashboard | Server-rendered | Empty panel (§6.4) | n/a | n/a |
 | Create | n/a | n/a | Redirects to the live page | Inline field errors plus a summary alert |
@@ -532,7 +533,7 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Ended (student) | "This session has ended. Thanks for taking part." |
 | Create button | "Create lecture" (and the dashboard button reads "New lecture") |
 | Live status | "Updated 10:42:05" / "Reconnecting…" |
-| Live empty | "Waiting for votes. Share the code on the left." |
+| Live empty | "Waiting for votes. Share the join code." (the join panel is on the right on wide screens and on top on narrow ones) |
 | Moderation buttons / toast | "Mark answered" → toast "Marked answered"; "Hide" → toast "Question hidden" |
 | End | button "End lecture", modal "End this lecture?", toast none (redirects) |
 | Summary sections | "Overall comprehension", "Re-teach first", "All topics", "Unanswered questions (n)" |

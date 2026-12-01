@@ -233,8 +233,12 @@ a.pc-wordmark:hover { text-decoration: underline; }
   letter-spacing: .15em;
   line-height: 1.1;
   color: var(--pc-ink);
+  white-space: nowrap;          /* a PIN never splits across lines (UI-3-1) */
+  overflow-wrap: normal;
 }
-html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 4.5vw, 6rem); }   /* fits the col-lg-4 panel */
+/* In the live join panel (col-lg-4 of a full-width page) the PIN follows the panel width:
+   6 characters + spacing are about 4.3em wide, and the panel is about 30vw. */
+html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 
 /* One input drawn as 6 cells: each character takes 1ch + .5em; a 1px rule sits midway
    between characters. Without the mono font it degrades to a plain wide input (§6.1). */
@@ -258,20 +262,32 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 4.5vw, 6rem); } 
 
 
 /* ----- Live page: join panel (design.md §6.3) ----- */
-.pc-qr { width: 192px; max-width: 100%; }
-.pc-qr img, .pc-qr canvas { display: block; width: 100%; height: auto; }
+.pc-qr { width: 192px; max-width: 100%; }                       /* drawn at 320px by live.js */
+.pc-qr img, .pc-qr canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+@media (min-width: 992px)  { .pc-qr { width: 240px; } }
+@media (min-width: 1400px) { .pc-qr { width: 320px; } }             /* projector (UI-3-11) */
 
 
-/* ----- Live page: topic rows (design.md §6.3, §7.2). Phase 4 sets data-band from the API. ----- */
-.pc-topic-row {
+/* ----- Live page: topic rows (design.md §4.4, §6.3, §7.2): flat rows on one board, a bottom
+   rule between them and a band-coloured left accent. Phase 4 sets data-band from the API. ----- */
+.pc-topic-list {
   background-color: var(--pc-board);
   border: 1px solid var(--pc-rule);
-  border-left: 6px solid var(--pc-none);
   border-radius: var(--bs-border-radius);
-  padding: .75rem 1rem;
-  margin-bottom: .75rem;
 }
-.pc-topic-name { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
+.pc-topic-row {
+  border-bottom: 1px solid var(--pc-rule);
+  border-left: 6px solid var(--pc-none);
+  padding: .75rem 1rem;
+}
+.pc-topic-row:last-child { border-bottom: 0; }
+.pc-topic-name {
+  min-width: 0;                 /* lets a long unbroken name wrap inside the flex row (UI-3-2) */
+  overflow-wrap: anywhere;
+  font-size: var(--pc-fs-1);
+  font-weight: 600;
+  line-height: 1.25;
+}
 .pc-topic-score {
   flex: 0 0 4ch;
   text-align: right;
@@ -297,7 +313,9 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 4.5vw, 6rem); } 
   background-color: var(--pc-board);
   border-bottom: 1px solid var(--pc-rule);
 }
-html:has(.pc-student-bar) { scroll-padding-top: 6rem; }   /* §11: focus never hides under the bar */
+/* The bar is one line ("You're anonymous. Code …"), so its height is fixed; §11: focus never
+   hides under it (UI-3-3). The lecture title is the page's h1, below, and scrolls away. */
+html:has(.pc-student-bar) { scroll-padding-top: 4rem; }
 .pc-student-topic { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
 
 

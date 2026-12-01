@@ -58,7 +58,7 @@ Fields: name (1–100 characters), email (valid format, 100 characters or fewer,
 - AC1: `live.php` (owner only) shows the title, the PIN in large type (CSS-6) and the join URL as text.
 - AC2: The join URL is `APP_PUBLIC_URL` + `/join.php?code=` + code when `APP_PUBLIC_URL` is set; otherwise `http://` + `$_SERVER['HTTP_HOST']` + `APP_BASE_PATH` + `/join.php?code=` + code. It is HTML-escaped and passed to JS in `data-join-url`.
 - AC3: [S] `live.js` renders a QR code of the join URL with `qrcode.min.js`.
-- AC4: If `HTTP_HOST` is `localhost`, `127.0.0.1` or `[::1]` (with or without a port), the page shows a warning alert with the design.md §10 wording: "Phones can't reach localhost. Open this page using your laptop's network address, for example http://192.168.1.20/pulseclass/." (TC-03)
+- AC4: If `HTTP_HOST` is a name or address only this computer can reach (`localhost`, `*.localhost`, any `127.x` or `::1` loopback address including IPv4-mapped forms, or the unspecified `0.0.0.0` / `::`), with or without a port, the page shows a warning alert with the design.md §10 wording: "Phones can't reach localhost. Open this page using your laptop's network address, for example http://192.168.1.20/pulseclass/." (TC-03)
 - AC5: If the lecture is already ended, `live.php` redirects to `summary.php`.
 
 **FR-1.7 End lecture [M]**

@@ -11,6 +11,8 @@
  *   $bodyData    array   extra data-* attributes for <body>, e.g. ['lecture-id' => 5]
  *                        (keys must match ^[a-z][a-z0-9-]*$; others are skipped and logged)
  *   $preloadPinFont bool  preload the Atkinson Mono PIN font (pages that show or take a PIN)
+ *   $vendorScripts array  library files in assets/vendor/, loaded by footer.php before api.js
+ *   $showAnonymityNote bool footer.php shows the anonymity line unless this is false
  *   $instructor  ?array  the logged-in instructor (from require_login()); when set, the
  *                        header shows the instructor navbar with the name and Log out
  * All are optional. Requires e() from includes/functions.php (loaded by init.php)

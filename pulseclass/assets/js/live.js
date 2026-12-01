@@ -5,7 +5,8 @@
 (function () {
   'use strict';
 
-  const QR_SIZE = 192;
+  // Drawn at this size and scaled down by CSS (.pc-qr), so it stays sharp on a projector.
+  const QR_SIZE = 320;
   const NARROW = '(max-width: 991.98px)';
 
   // ----- QR code (qrcode.min.js, vendored) -----
@@ -18,16 +19,24 @@
     if (!url || typeof window.QRCode !== 'function') {
       return;   // no library: the PIN and URL text still work
     }
+    // Colours from the design tokens, so the CSS stays the single source.
+    const styles = window.getComputedStyle(document.documentElement);
+    const dark = styles.getPropertyValue('--pc-ink').trim() || '#000000';
+    const light = styles.getPropertyValue('--pc-board').trim() || '#FFFFFF';
     try {
       new window.QRCode(box, {
         text: url,
         width: QR_SIZE,
         height: QR_SIZE,
-        colorDark: '#1B2433',
-        colorLight: '#FFFFFF',
+        colorDark: dark,
+        colorLight: light,
         correctLevel: window.QRCode.CorrectLevel.M
       });
     } catch (err) {
+      // No half-drawn canvas: the PIN and URL text still work (CODE-3-6).
+      while (box.firstChild) {
+        box.removeChild(box.firstChild);
+      }
       return;
     }
     // The library adds a canvas and an <img> copy of it; give the image a text alternative.

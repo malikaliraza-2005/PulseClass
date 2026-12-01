@@ -143,15 +143,14 @@ function csrf_check(): void
 /**
  * A minimal error page (403 or 404) with the normal header and footer, then stop.
  * Used for a failed CSRF check, a non-owner and a missing lecture.
- * Assumes the page lives in instructor/. Always noindex,nofollow (SEO-0-3).
+ * $rootPath defaults to an instructor/ page. Always noindex,nofollow (SEO-0-3).
  */
-function error_page(int $status, string $heading, string $message): never
+function error_page(int $status, string $heading, string $message, string $rootPath = '../'): never
 {
     discard_output();
     ob_start();
     http_response_code($status);
 
-    $rootPath = '../';
     $pageTitle = $heading;
     $meta = ['title' => $heading, 'robots' => 'noindex,nofollow'];
     $instructor = current_instructor();
@@ -218,6 +217,9 @@ function require_owner(PDO $pdo, int $lectureId): array
     return $lecture;
 }
 
+/** A voter token: 32 random bytes as 64 lowercase hex characters (ADR-0002). */
+const VOTER_TOKEN_PATTERN = '/\A[0-9a-f]{64}\z/';
+
 /**
  * Give this browser session an anonymous voter token for the lecture, once
  * (FR-2.2 AC2; ADR-0002). Only join.php calls this. The token never leaves the server.
@@ -228,7 +230,7 @@ function issue_voter_token(int $lectureId): void
         $_SESSION['voter_tokens'] = [];
     }
     $current = $_SESSION['voter_tokens'][$lectureId] ?? null;
-    if (!is_string($current) || preg_match('/\A[0-9a-f]{64}\z/', $current) !== 1) {
+    if (!is_string($current) || preg_match(VOTER_TOKEN_PATTERN, $current) !== 1) {
         $_SESSION['voter_tokens'][$lectureId] = bin2hex(random_bytes(32));
     }
 }
@@ -240,5 +242,5 @@ function issue_voter_token(int $lectureId): void
 function voter_token(int $lectureId): ?string
 {
     $token = $_SESSION['voter_tokens'][$lectureId] ?? null;
-    return (is_string($token) && preg_match('/\A[0-9a-f]{64}\z/', $token) === 1) ? $token : null;
+    return (is_string($token) && preg_match(VOTER_TOKEN_PATTERN, $token) === 1) ? $token : null;
 }

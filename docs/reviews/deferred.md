@@ -18,3 +18,5 @@ Findings left open at a phase gate. Medium findings need the owner's OK to be li
 | UI-1-7 (rest) | Low | `btn-lg` corners 8 px and `btn-sm` 4 px (not 6 px), `.invalid-feedback` text 14 px, `.text-body` `#212529`, bare `.btn-link` `#0D6EFD` | None is used on a Phase 1 page; theme each when its first screen is built | **Closed** in Phase 2 (theme layer; badges, table and alerts themed too) |
 | UI-1-13 | Low | `design.md` §5 said "three groups" but lists five | Fixed in the Gate 1 commit | Closed |
 | P3-D5 | Low | `join.php` has no rate limit, so codes can be guessed by brute force | 31^6 = 887,503,681 codes; the PIN is a convenience code, not a secret (FR-1.5 AC3); owner decision D5 | Not planned |
+| UI-3-6 | Low | The outer PIN-input cells are about 8 px wider than the inner ones | Cosmetic; evening them needs the trailing letter-spacing inside the box, which risks the code scrolling inside the input | Phase 7 (re-check) |
+| UI-3-10 | Low | Below 992 px the live join panel renders open and collapses after the script runs (layout shift 0.12) | The instructor's live page is used on a laptop or projector (≥ 992 px), where nothing shifts | Phase 7 |
