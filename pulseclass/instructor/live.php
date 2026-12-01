@@ -68,7 +68,7 @@ require __DIR__ . '/../includes/header.php';
             <section class="card pc-join-panel" aria-labelledby="join-heading">
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <h2 class="h6 mb-0" id="join-heading">Join with code <span class="pc-font-pin"><?= e($code) ?></span></h2>
+                        <h2 class="fs-6 mb-0" id="join-heading">Join with code <span class="pc-font-pin"><?= e($code) ?></span></h2>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="join-toggle"
                                 data-bs-toggle="collapse" data-bs-target="#join-details"
                                 aria-expanded="true" aria-controls="join-details">Hide join info</button>
@@ -112,12 +112,12 @@ require __DIR__ . '/../includes/header.php';
         <div class="pc-live-questions">
             <section class="card pc-question-panel" aria-labelledby="questions-heading">
                 <div class="card-body">
-                    <h2 class="h5 mb-3" id="questions-heading" tabindex="-1">Questions <span class="pc-num" id="pc-question-count"></span></h2>
+                    <h2 class="pc-fs-1 mb-3" id="questions-heading" tabindex="-1">Questions <span class="pc-num" id="pc-question-count"></span></h2>
                     <p class="text-body-secondary mb-0" id="pc-questions-loading"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading questions…</p>
                     <p class="text-body-secondary mb-0" id="pc-questions-empty" hidden>No questions yet.</p>
                     <ul class="list-group list-group-flush pc-question-list" id="pc-question-list" aria-labelledby="questions-heading"></ul>
                     <div class="mt-3" id="pc-answered-wrap" hidden>
-                        <button type="button" class="btn btn-link px-0 pc-answered-toggle" id="pc-answered-toggle"
+                        <button type="button" class="btn btn-link px-0 mb-2 pc-answered-toggle" id="pc-answered-toggle"
                                 data-bs-toggle="collapse" data-bs-target="#pc-answered"
                                 aria-expanded="false" aria-controls="pc-answered">Answered (<span class="pc-num" id="pc-answered-count">0</span>)</button>
                         <div class="collapse" id="pc-answered">

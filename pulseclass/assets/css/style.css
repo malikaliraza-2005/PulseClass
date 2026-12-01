@@ -298,7 +298,8 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 
 /* Live questions (design.md §7.7): the upvote count first and large (the ranking key), then
    the text. Text only, at most 65ch; long strings wrap; line breaks show as spaces (D2). */
-.pc-live-question { display: grid; grid-template-columns: minmax(2.5ch, auto) minmax(0, 1fr); column-gap: .75rem; align-items: baseline; }
+/* A fixed count column, so every item's text starts at the same x (UI-5-2). */
+.pc-live-question { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); column-gap: 1rem; align-items: baseline; }
 .pc-live-question-votes { font-size: var(--pc-fs-1); font-weight: 700; text-align: right; }
 /* Mark answered / Hide (§7.7): while the request is pending the item fades and its buttons
    ignore clicks; on touch screens every control is at least 44px tall (§11). */
@@ -466,6 +467,10 @@ html:has(.pc-student-bar):not(:has(#pc-tabs)) { scroll-padding-top: 4rem; }
   --bs-btn-disabled-bg: var(--pc-tray);
 }
 .pc-upvote.pc-pending { opacity: .65; pointer-events: none; }
+/* Post and upvote keep their size while pending: the spinner sits over the hidden label
+   instead of pushing it (UI-5-5). The label stays the accessible name. */
+.btn.pc-busy { position: relative; color: transparent; }
+.btn.pc-busy > .spinner-border { position: absolute; inset: 0; margin: auto; color: var(--bs-btn-color); }
 .pc-student-topic { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
 
 /* Vote buttons (FR-3.1, CSS-4, §7.1): stacked full width below 576px, one btn-group from sm */

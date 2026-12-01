@@ -29,7 +29,6 @@
   const QUESTION_TOO_FAST = 'Please wait 30 seconds between questions.';
   const QUESTION_EMPTY = 'Enter a question.';
   const QUESTION_INVALID = 'Enter a question of 1 to 200 characters, using visible text.';
-  const COUNTER_WARN_AT = 180;   // FR-4.1 AC1
   const UPVOTE_ERROR_DEFAULT = "Your upvote didn't go through. Try again.";
 
   let ended = false;
@@ -170,6 +169,8 @@
   const feedback = document.getElementById('question-feedback');
   const postButton = document.getElementById('question-post');
   const maxChars = textarea !== null ? parseInt(textarea.getAttribute('maxlength'), 10) : NaN;
+  // FR-4.1 AC1: the threshold comes from PHP (QUESTION_WARN_CHARS), never hard-coded (CODE-5-9).
+  const warnAt = textarea !== null ? parseInt(textarea.getAttribute('data-warn-at'), 10) : NaN;
   let posting = false;
 
   // Counts what the browser's maxlength counts (UTF-16 units), so the counter and the limit
@@ -180,8 +181,9 @@
     }
     const n = textarea.value.length;
     counter.textContent = n + '/' + maxChars;
-    counter.classList.toggle('text-danger', n >= COUNTER_WARN_AT);
-    counter.classList.toggle('text-body-secondary', n < COUNTER_WARN_AT);
+    const warn = !isNaN(warnAt) && n >= warnAt;
+    counter.classList.toggle('text-danger', warn);
+    counter.classList.toggle('text-body-secondary', !warn);
   }
 
   function setQuestionError(message) {
@@ -210,6 +212,7 @@
     setQuestionError('');
     posting = true;
     postButton.setAttribute('aria-disabled', 'true');
+    postButton.classList.add('pc-busy');
     setSpinner(postButton, true);
     try {
       await apiRequest('submit_question.php', {
@@ -237,6 +240,7 @@
       posting = false;
       if (postButton.isConnected) {
         postButton.removeAttribute('aria-disabled');
+        postButton.classList.remove('pc-busy');
         setSpinner(postButton, false);
       }
     }
@@ -263,6 +267,9 @@
   const tabCount = document.getElementById('pc-question-tab-count');
   const heading = document.getElementById('questions-heading');
   const items = {};   // question_id -> <li>
+  // Upvotes this page made: a poll that started before the upvote still says "not upvoted",
+  // so the button keeps its upvoted state until the server agrees (CODE-5-2).
+  const upvotedHere = {};
   let connectionLost = false;
   let stopped = false;
   let pollTimer = null;
@@ -296,6 +303,7 @@
     const text = document.createElement('p');
     text.dir = 'auto';   // Urdu questions read right to left, isolated per item (QA-5-2, SEC-5-1)
     text.className = 'pc-question-text mb-2';
+    text.id = 'pc-q-' + id;
 
     const foot = document.createElement('div');
     foot.className = 'd-flex align-items-center justify-content-between gap-3';
@@ -306,6 +314,7 @@
     const votes = document.createElement('button');
     votes.type = 'button';
     votes.className = 'btn btn-outline-primary pc-num pc-upvote';
+    votes.setAttribute('aria-describedby', text.id);   // which question it upvotes (UI-5-1)
 
     foot.appendChild(time);
     foot.appendChild(votes);
@@ -319,6 +328,14 @@
     // HH:MM from the server's "YYYY-MM-DD HH:MM:SS" (Phase 5 D5): the server clock, no parsing.
     li.querySelector('.pc-question-time').textContent = String(q.created_at).slice(11, 16);
     const button = li.querySelector('.pc-upvote');
+    if (button === null) {
+      return;   // ended: the buttons are plain counts now (CODE-5-1)
+    }
+    if (q.upvoted === true) {
+      delete upvotedHere[q.question_id];   // the server has caught up
+    } else if (upvotedHere[q.question_id]) {
+      return;   // a poll from before this page's upvote (CODE-5-2)
+    }
     if (!button.classList.contains('pc-pending')) {   // an upvote in flight sets it itself
       setUpvoteButton(button, q.upvotes, q.upvoted === true);
     }
@@ -350,7 +367,7 @@
         button.getAttribute('aria-disabled') === 'true') {
       return;
     }
-    button.classList.add('pc-pending');
+    button.classList.add('pc-pending', 'pc-busy');
     button.setAttribute('aria-busy', 'true');
     setSpinner(button, true);
     try {
@@ -359,6 +376,7 @@
         body: { lecture_id: lectureId, question_id: questionId }
       });
       // counted false means this browser had already upvoted: the same end state (FR-4.4 AC3).
+      upvotedHere[questionId] = true;
       button.removeAttribute('data-state');
       setUpvoteButton(button, data.upvotes, true);
     } catch (err) {
@@ -373,7 +391,7 @@
         showToast(message, 'danger', rejoinLink(err.code));
       }
     } finally {
-      button.classList.remove('pc-pending');
+      button.classList.remove('pc-pending', 'pc-busy');
       button.removeAttribute('aria-busy');
     }
   }
@@ -461,6 +479,9 @@
     const started = Date.now();
     try {
       const data = await apiRequest('get_questions.php?lecture_id=' + encodeURIComponent(lectureId));
+      if (ended) {
+        return;   // a vote, post or upvote got 410 while this poll was out (CODE-5-1)
+      }
       renderQuestions(Array.isArray(data.questions) ? data.questions : []);
       if (connectionLost) {
         connectionLost = false;
@@ -470,6 +491,9 @@
         showEnded();   // FR-4.3 AC3: polling stops
       }
     } catch (err) {
+      if (ended) {
+        return;
+      }
       if (err.code === 'NOT_JOINED') {
         stopped = true;   // Phase 5 D6
         showToast(TOAST_EXPIRED, 'danger', rejoinLink(err.code));
@@ -492,6 +516,9 @@
 
   // Polls at once (after a post), without starting a second chain.
   function pollNow() {
+    if (isNaN(pollMs)) {
+      return;   // no data-poll-ms: never poll in a tight loop (CODE-5-8)
+    }
     if (pollTimer !== null) {
       window.clearTimeout(pollTimer);
       pollTimer = null;

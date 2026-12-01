@@ -203,7 +203,8 @@ function clean_text(string $value): string
 
 /**
  * Whether cleaned text can be read (SEC-5-1). It must have at least one visible character
- * (not a space, control, format character, combining mark, Hangul filler or the blank\n * Braille pattern U+2800, SEC-5-5), no control
+ * (not a space, control, format character, combining mark, Hangul filler or the blank
+ * Braille pattern U+2800, SEC-5-5), no control
  * characters other than tab and line breaks, and no bidi embedding, override or isolate
  * controls (U+202A to U+202E, U+2066 to U+2069), which can reverse what is shown. The text
  * is still stored raw (ADR-0006); this only decides whether it is accepted.

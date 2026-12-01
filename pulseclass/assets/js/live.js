@@ -196,6 +196,9 @@
   const aList = document.getElementById('pc-answered-list');
   const aCount = document.getElementById('pc-answered-count');
   let answeredKey = '';
+  // When this page last answered or hid a question: a poll that started before that
+  // carries an old Answered list, which must not undo the change (CODE-5-2).
+  let moderatedAt = 0;
   let pointerInList = false;
 
   if (qList !== null) {
@@ -306,10 +309,8 @@
         }
       });
     }
-    // §9.2: a re-render never leaves focus behind.
-    if (focusInList && !active.isConnected && qHeading !== null) {
-      qHeading.focus();
-    }
+    // §9.2 needs no restore here: while focus is in the list it is frozen, so nothing focused
+    // is ever removed by a poll (removeQuestion() handles a moderated item).
 
     if (qLoading !== null) {
       qLoading.hidden = true;
@@ -322,9 +323,26 @@
     }
   }
 
-  // "Answered (n)" (FR-6.2 AC2): rebuilt only when its content changes; it has no controls.
-  function renderAnswered(answered) {
-    if (aList === null) {
+  // One "Answered (n)" item: the count, then the text. No controls (FR-6.2 AC2).
+  function makeAnswered(id, upvotes, questionText) {
+    const li = document.createElement('li');
+    li.className = 'list-group-item px-0 pc-live-question';
+    li.setAttribute('data-question-id', String(id));
+    const votes = document.createElement('span');
+    votes.className = 'pc-live-question-votes pc-num';
+    setUpvoteCount(votes, upvotes);
+    const text = document.createElement('p');
+    text.dir = 'auto';
+    text.className = 'pc-question-text mb-0';
+    text.textContent = questionText;   // SEC-6: text only
+    li.appendChild(votes);
+    li.appendChild(text);
+    return li;
+  }
+
+  // "Answered (n)" (FR-6.2 AC2): rebuilt only when its content changes.
+  function renderAnswered(answered, started) {
+    if (aList === null || started < moderatedAt) {
       return;
     }
     const key = answered.map(function (q) { return q.question_id + ':' + q.upvotes; }).join(',');
@@ -334,18 +352,7 @@
         aList.removeChild(aList.firstChild);
       }
       answered.forEach(function (q) {
-        const li = document.createElement('li');
-        li.className = 'list-group-item px-0 pc-live-question';
-        const votes = document.createElement('span');
-        votes.className = 'pc-live-question-votes pc-num';
-        setUpvoteCount(votes, q.upvotes);
-        const text = document.createElement('p');
-        text.dir = 'auto';
-        text.className = 'pc-question-text mb-0';
-        text.textContent = q.question_text;   // SEC-6: text only
-        li.appendChild(votes);
-        li.appendChild(text);
-        aList.appendChild(li);
+        aList.appendChild(makeAnswered(q.question_id, q.upvotes, q.question_text));
       });
     }
     if (aCount !== null) {
@@ -358,21 +365,13 @@
 
   // Puts a just-answered question at the top of "Answered (n)" without waiting for a poll.
   function addAnswered(openItem) {
-    if (aList === null) {
+    const id = openItem.getAttribute('data-question-id');
+    // Already listed (answered in another tab, QA-5-4): nothing to add.
+    if (aList === null || aList.querySelector('li[data-question-id="' + id + '"]') !== null) {
       return;
     }
-    const li = document.createElement('li');
-    li.className = 'list-group-item px-0 pc-live-question';
-    const votes = document.createElement('span');
-    votes.className = 'pc-live-question-votes pc-num';
-    setUpvoteCount(votes, parseInt(openItem.querySelector('.pc-live-question-votes').getAttribute('data-count'), 10) || 0);
-    const text = document.createElement('p');
-    text.dir = 'auto';
-    text.className = 'pc-question-text mb-0';
-    text.textContent = openItem.querySelector('.pc-question-text').textContent;
-    li.appendChild(votes);
-    li.appendChild(text);
-    aList.insertBefore(li, aList.firstChild);
+    const upvotes = parseInt(openItem.querySelector('.pc-live-question-votes').getAttribute('data-count'), 10) || 0;
+    aList.insertBefore(makeAnswered(id, upvotes, openItem.querySelector('.pc-question-text').textContent), aList.firstChild);
     answeredKey = '';   // the next poll rebuilds the list in the server's order
     if (aCount !== null) {
       aCount.textContent = String(aList.children.length);
@@ -432,6 +431,7 @@
         body: { question_id: id, action: action }
       });
       // FR-6.2 AC4: if it was already moderated (another tab), the status says how.
+      moderatedAt = Date.now();
       if (data.status === 'answered') {
         addAnswered(li);   // shown at once; the next poll brings the server's order
       }
@@ -445,6 +445,9 @@
       if (err.code === 'NOT_FOUND') {
         removeQuestion(id);   // it no longer exists
         return;
+      }
+      if (err.code === 'NETWORK' && connectionLost) {
+        return;   // the poll's "Connection lost" toast is already showing (QA-5-5)
       }
       showToast(err.code === 'CSRF_INVALID' ? TOAST_EXPIRED
         : err.code === 'NETWORK' ? TOAST_LOST : TOAST_MODERATE_FAILED, 'danger');
@@ -460,11 +463,12 @@
     });
   }
 
-  function render(data) {
+  // started: when this poll's request was sent (Date.now()).
+  function render(data, started) {
     const topics = Array.isArray(data.topics) ? data.topics : [];
     topics.forEach(renderTopic);
     renderQuestions(Array.isArray(data.questions) ? data.questions : []);
-    renderAnswered(Array.isArray(data.answered) ? data.answered : []);
+    renderAnswered(Array.isArray(data.answered) ? data.answered : [], started);
 
     const voters = document.getElementById('pc-voters-count');
     if (voters !== null) {
@@ -505,7 +509,7 @@
     let again = true;
     try {
       const data = await apiRequest('get_live_stats.php?lecture_id=' + encodeURIComponent(lectureId));
-      render(data);
+      render(data, started);
       const now = new Date();
       setStatus('Updated ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()), false);
       if (connectionLost) {

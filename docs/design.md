@@ -368,7 +368,7 @@ Breakpoints are Bootstrap's: `sm` 576, `md` 768, `lg` 992, `xl` 1200, `xxl` 1400
 - **Topic order** is the instructor's order. The page never shows any counts per topic (principle 4).
 - Only the one-line "You're anonymous. Code …" bar is sticky, so its height is fixed and `scroll-padding-top` can match it whatever the title length (a 150-character title would make a sticky title bar too tall). The title is the page's `h1`, below the bar.
 - The sticky two-tab bar exists because a 6-topic page is long on a phone. Both tabs are plain anchors, so no JS is needed. The question count in the tab updates with each poll.
-- **Ended state:** the vote, question and upvote controls are removed. An `alert-secondary` box appears at the top, reading "This session has ended. Thanks for taking part." The question list stays readable but static.
+- **Ended state:** the vote, question and upvote controls are removed, and so are the Topics / Questions tabs (the topics are gone). An `alert-secondary` box appears at the top, reading "This session has ended. Thanks for taking part." The question list stays readable but static: each upvote button becomes a plain count. Focus moves to the note only if it was on something removed.
 
 ### 6.3 `instructor/live.php`: the Confusion Map (the memorable screen)
 

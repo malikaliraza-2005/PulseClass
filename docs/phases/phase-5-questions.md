@@ -25,7 +25,7 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 | --- | --- |
 | D1 | Which questions a student already upvoted comes from the server: `get_questions` returns `"upvoted": true/false` per question, from that browser's own `question_upvotes` rows (the token stays on the server). `localStorage` is no longer used anywhere. This matches Phase 4 D2. FR-2.3 AC2/AC3, api.md §2.4 and TC-12 are updated. |
 | D2 | Question text is stored exactly as typed (FR-4.1 AC3). Line breaks show as spaces (normal `white-space`), so a question full of line breaks cannot stretch a list item. |
-| D3 | `moderate_question` has no "lecture is active" check: that rule is for student writes, and the live page redirects to the summary once a lecture ends, so there is no button for it. |
+| D3 | `moderate_question` has no "lecture is active" check: that rule is for student writes. A live page loaded after the end redirects to the summary; a live page that was open when the lecture ended keeps Mark answered / Hide, and they still work, which only tidies what the summary lists (CODE-5-3). |
 | D4 | The throttle's check-then-insert race (two posts in the same instant both pass) is accepted: the worst case is one extra question. Same reasoning as SEC-4-2. |
 | D5 | The time on a question is `HH:MM`, cut from the server's `created_at` string: the server's clock, no browser date parsing. |
 | D6 | Student poll errors: network or 500 keep polling with one toast per outage ("Couldn't reach the server. Check your Wi-Fi and try again."); 403 `NOT_JOINED` stops polling with the expired-session toast and **Rejoin**; 404 stops polling. design.md §8 is updated. |
@@ -79,6 +79,15 @@ Within each sub-slice, the Backend and Frontend build in parallel (group A). Rev
 ### 5c build notes (2026-12-01)
 - Built: `api/moderate_question.php` (instructor order with CSRF, owner through the question's lecture, conditional update, current status back; no active check, D3); Mark answered / Hide and the "Answered (n)" collapse in `live.php` and `live.js` (the item leaves at once, focus to the heading, a stale poll cannot bring a moderated item back).
 - Lead checks: 24/25 API checks plus one test-script false fail (a trailing CR in the MySQL output; the values match): 405, 401, missing/wrong/other-session CSRF 403, form-encoded 400, bad action 400, unknown 404, other instructor 403 (left open), answer, hide, FR-6.2 AC4 both ways, live and student lists, a student session gets 401, ended lecture allowed (D3). Browser (TC-13): answered left the student feed after 2.0 s and hidden after 3.9 s; "Answered (1)" shown; focus to the heading; §9.3 hover holds a new question until the pointer leaves; a stale CSRF token gives the expired toast; no JS errors.
+
+### Phase 5 review round (2026-12-01, after `e2450a2`)
+| Review | Result |
+| --- | --- |
+| QA ([report](../reviews/qa-phase-5.md)) | 5a 26/0, 5b 18/0, 5c 21/0; Gate 5 QA part met. QA-5-4 (Low, an answered question listed twice for one poll): fixed. QA-5-5 (Info, a second "Connection lost" toast): fixed, a failed moderation stays quiet while the poll's toast shows. QA-5-1 is open question Q11. |
+| Security ([report](../reviews/security-phase-5.md)) | 5a 2 Low, 2 Info; 5b 2 Info; 5c none. All fixed or recorded (SEC-5-2 is Q10, SEC-5-4 is carried to Phase 6). |
+| Code ([report](../reviews/code-phase-5.md)) | 4 Low, 7 Info. Fixed: CODE-5-1 (a poll returning after the page ended renders nothing), CODE-5-2 (a poll from before an upvote or a moderation no longer undoes it), CODE-5-3 (docs), CODE-5-4 (one Answered item builder), CODE-5-5, CODE-5-6 (dead branch removed), CODE-5-8 (`pollNow()` guard), CODE-5-9 (the 180 warning comes from PHP `QUESTION_WARN_CHARS`), CODE-5-11 (the throttle interval is bound). Accepted: CODE-5-7 ("Questions (n)" is the server's count while the list is frozen) and CODE-5-10 (the full index scan is fine at classroom scale); `setUpvoteCount()` stays in both page scripts (CODE-5-4 part), since page scripts cannot share code without a new global. |
+| UI ([report](../reviews/ui-phase-5.md)) | 1 Medium, 4 Low, all fixed: UI-5-1 (upvote buttons are described by their question), UI-5-2 (a fixed 3.5em count column, `1rem` gap: text starts at the same x), UI-5-3 (both live headings weight 700), UI-5-4 (`mb-2` under the Answered toggle), UI-5-5 (Post and upvote keep their size while pending). |
+| Lead re-test | API 36/36, 29/29, 25/25. Browser: the 5b and 5c runs pass again (TC-13: answered left the student feed after 1.6 s, hidden after 4.4 s); fixes measured: text x 1002 on every item, headings 700, each upvote described by its question, Post and upvote keep x and width while pending; no JS errors. |
 
 ## File ownership in this phase
 

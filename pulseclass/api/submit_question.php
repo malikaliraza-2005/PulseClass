@@ -47,9 +47,9 @@ require_active_lecture($lecture);
 // FR-4.2 (database.md §6.5). Two posts in the same instant can both pass: accepted (Phase 5 D4).
 $stmt = $pdo->prepare(
     'SELECT COUNT(*) FROM questions
-      WHERE lecture_id = ? AND voter_token = ? AND created_at > NOW() - INTERVAL ' . QUESTION_THROTTLE_SECONDS . ' SECOND'
+      WHERE lecture_id = ? AND voter_token = ? AND created_at > NOW() - INTERVAL ? SECOND'
 );
-$stmt->execute([$lectureId, $voterToken]);
+$stmt->execute([$lectureId, $voterToken, QUESTION_THROTTLE_SECONDS]);
 if ((int) $stmt->fetchColumn() > 0) {
     json_error(429, 'TOO_FAST', 'Please wait ' . QUESTION_THROTTLE_SECONDS . ' seconds between questions.');   // SEC-5-3
 }

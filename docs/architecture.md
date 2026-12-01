@@ -65,7 +65,7 @@ pulseclass/
 │   │                          # require_joined() (API: 403 NOT_JOINED), require_active_lecture() (API: 410)
 │   ├── functions.php          # e(), json_ok(), json_error() (both via json_send()), read_json_body(),
 │   │                          # require_method(), asset_version(), redirect(), discard_output(), is_post(),
-│   │                          # post_string(), clean_text(), normalize_email(),
+│   │                          # post_string(), clean_text(), is_readable_text(), normalize_email(),
 │   │                          # generate_code(), request_host(), is_localhost_request(), join_url(),
 │   │                          # positive_int(), VOTE_LEVELS, compute_score(), band_for(), overall_score()
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
@@ -73,7 +73,8 @@ pulseclass/
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
 │   │                          # the instructor navbar (name + Log out form) when $instructor is set
 │   ├── lectures.php           # lecture_id_param(), lecture_topics(), collation_duplicates(), find_lecture(),
-│   │                          # topic_stats(), active_voters(), voter_votes(), lecture_questions()
+│   │                          # topic_stats(), active_voters(), voter_votes(), lecture_questions(),
+│   │                          # voter_upvoted_ids(); LONG_TOPIC_NAME, QUESTION_MAX_CHARS, QUESTION_WARN_CHARS
 │   └── footer.php             # Anonymity note (student pages), toast container, Bootstrap bundle,
 │                              # vendor scripts, api.js, page scripts
 ├── instructor/
@@ -119,8 +120,8 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 | **Bootstrap layer** | `includes/init.php` | Load config and includes; set the timezone, session name, save path and cookie params, and the error mode; install the error handlers; start the session | Output anything, except the plain-text 500 when `config.php` is missing and the handlers' error responses |
 | **Data access** | `includes/db.php` | Create the single PDO via `db()` | Hold business rules |
 | **Auth and guards** | `includes/auth.php` | Login, owner, CSRF, voter-token and active-lecture guards. Guards **terminate** the request (redirect for pages, `json_error` for API) | Render HTML beyond the minimal 403/404 page (`error_page()`) |
-| **Lecture data** | `includes/lectures.php` | Shared lecture queries: `find_lecture()`, topics in order, the `lecture_id` parameter, collation duplicates, `topic_stats()` (scored), `active_voters()`, `voter_votes()`, `lecture_questions()`, the `LONG_TOPIC_NAME` display threshold | Output anything or touch `$_SESSION` |
-| **Domain helpers** | `includes/functions.php` | Pure helpers: escaping, JSON I/O, code generation, scoring and bands | Touch `$_SESSION`, or echo outside the JSON helpers |
+| **Lecture data** | `includes/lectures.php` | Shared lecture queries: `find_lecture()`, topics in order, the `lecture_id` parameter, collation duplicates, `topic_stats()` (scored), `active_voters()`, `voter_votes()`, `lecture_questions()`, `voter_upvoted_ids()`, the `LONG_TOPIC_NAME`, `QUESTION_MAX_CHARS` and `QUESTION_WARN_CHARS` constants | Output anything or touch `$_SESSION` |
+| **Domain helpers** | `includes/functions.php` | Pure helpers: escaping, JSON I/O, text cleaning and `is_readable_text()`, code generation, scoring and bands | Touch `$_SESSION`, or echo outside the JSON helpers |
 | **Pages** | `index.php`, `join.php`, `instructor/*.php` | Handle GET render and form POST → redirect (Post/Redirect/Get); include `header.php`/`footer.php` | Return JSON |
 | **API** | `api/*.php` | Return the JSON envelope only; define `IS_API` before including `init.php` | Return HTML, redirect, or print warnings |
 | **Front-end core** | `assets/js/api.js` | `apiRequest()` and `showToast()`, the only globals | Contain page-specific logic |

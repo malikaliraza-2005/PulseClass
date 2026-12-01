@@ -13,6 +13,8 @@ const LONG_TOPIC_NAME = 40;
 
 /** Question length in characters (mb_strlen), FR-4.1; matches VARCHAR(200). */
 const QUESTION_MAX_CHARS = 200;
+/** The question counter turns red from this many characters (FR-4.1 AC1); join.php passes it to JS. */
+const QUESTION_WARN_CHARS = 180;
 
 /**
  * The lecture_id request parameter as a positive int, or 0 when it is missing,
@@ -162,7 +164,8 @@ function voter_votes(PDO $pdo, int $lectureId, string $voterToken): array
 }
 
 /**
- * Questions of one status for the instructor (database.md §6.7 open, §6.8 answered).
+ * Questions of one status (database.md §6.7 open, §6.8 answered): the open list feeds the
+ * student poll and the live queue, the answered list only the live page (CODE-5-3).
  * Hidden questions are never returned.
  */
 function lecture_questions(PDO $pdo, int $lectureId, string $status): array

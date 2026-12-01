@@ -105,7 +105,7 @@ require __DIR__ . '/includes/header.php';
             <form id="pc-question-form" class="mb-4" novalidate>
                 <label for="question-text" class="visually-hidden">Your question</label>
                 <textarea class="form-control" id="question-text" name="question_text" rows="3"
-                          maxlength="<?= QUESTION_MAX_CHARS ?>" placeholder="Ask the instructor anything about today's topics"
+                          maxlength="<?= QUESTION_MAX_CHARS ?>" data-warn-at="<?= QUESTION_WARN_CHARS ?>" placeholder="Ask the instructor anything about today's topics"
                           aria-describedby="question-count question-feedback"></textarea>
                 <div id="question-feedback" class="invalid-feedback"></div>
                 <div class="d-flex align-items-center justify-content-between gap-3 mt-2">
