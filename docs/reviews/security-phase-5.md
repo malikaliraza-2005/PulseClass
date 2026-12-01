@@ -116,3 +116,63 @@ The two Low findings: a question made only of invisible characters (NUL, C0 cont
 
 - The SEC-5-6 window itself (hide or end between the check and the insert); only the sequential case was run.
 - Real phone browsers, and keyboard or screen-reader use of the button (QA/UI scope).
+
+---
+
+# 5c: Moderation
+
+| | |
+| --- | --- |
+| **Reviewer** | Security Reviewer (Phase 5c security review) |
+| **Date** | 2026-12-01 |
+| **Change reviewed** | Commits `3345752` (SEC-5-5 and SEC-5-6 fixes) and `e2450a2` (5c), diff `53fe56c..e2450a2 -- pulseclass`: new `api/moderate_question.php`; Mark answered / Hide and the "Answered (n)" collapse in `instructor/live.php` and `assets/js/live.js`; the conditional increment in `api/upvote_question.php`; `is_readable_text()` in `includes/functions.php`. |
+| **Scope** | api.md §1 (instructor order, §1.1 codes) and §2.6; database.md §6.9; FR-6.2; SEC-2, SEC-3, SEC-6, SEC-7; NFR-9. Phase 5 D3 (no "lecture is active" check on moderation) is accepted and not raised. Phase 2 D7 (no CSRF token on login) is accepted and is covered only where it meets moderation. |
+| **Method** | Code reading; about 90 live `curl` requests with two test instructors logged in through the form (CSRF read from `<meta name="csrf-token">` on `dashboard.php`) and two student sessions; a forced race for SEC-5-6 (a MySQL session held `SELECT … FOR UPDATE` on the question for 3 s, then hid it and committed, while an upvote was sent); a headless Chrome run (CDP, port 9363) clicking Mark answered and Hide on `live.php`, with request headers captured. Test data by SQL: instructors `sec5c-a@example.test` (id 39) and `sec5c-b@example.test` (id 40); lectures 94 (`S5GGGG`, A, active), 95 (`S5HHHH`, B, active) and 96 (`S5JJJJ`, A, ended), with questions 243–250 and, later, 302, 303 and 335 (including XSS and attribute-breaking texts). **Clean-up:** 1 question written with this review's voter tokens was deleted by token (no upvote rows remained, none were in any other lecture); both instructors were deleted (lectures 94–96, topics and every seeded question cascaded); afterwards 0 `S5%` lectures, 0 questions in 94–96, 0 orphan questions, 0 orphan upvotes, 0 `sec5%` instructors. 4 session files were deleted by name; the others had already been destroyed by login (`session_regenerate_id`) and logout. About 3 empty session files from cookie-less requests were left, as before. Lecture 1 is `active` with `ended_at = NULL`; no question of lecture 1 was touched; the demo user is untouched; Apache `error.log` unchanged at 51,848 bytes. No app code or other doc was changed. |
+
+## Summary (5c)
+
+| Severity | Count | IDs |
+| --- | --- | --- |
+| Critical | 0 | |
+| High | 0 | |
+| Medium | 0 | |
+| Low | 0 | |
+| Info | 0 | |
+
+No new findings. `moderate_question.php` runs the instructor order from api.md §1 exactly (method → logged in → CSRF → body → question exists → owner). Every CSRF variant was refused: missing, wrong, another instructor's, upper-cased, in the JSON body, a stale token after logout and login, and a cross-site form. Another instructor's question gets 403 `FORBIDDEN`, and a student session gets 401. FR-6.2 AC4 holds: a moderated question never changes again and the reply is its current status. Hidden questions do not appear in any response, page or DOM. Question text in the open queue and in "Answered (n)" is text only, and `aria-describedby` and ids are built from integers only. The SEC-5-5 and SEC-5-6 fixes were confirmed, SEC-5-6 with a real forced race.
+
+## Findings (5c)
+
+None.
+
+## What was checked and passed (5c)
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| **api.md §1** Instructor order | **Pass** | `GET` → **405** `Allow: POST`; `POST` with no cookie → **401** JSON, no `Location` (login before anything else); logged in, no token, garbage body → **403 `CSRF_INVALID`** (CSRF before body); right token, bad body → **400**; missing question → **404**; another instructor's → **403**. Only §1.1 codes were seen. |
+| **SEC-3** CSRF | **Pass** | Logged in as A: no header, `deadbeef`, B's token, A's token upper-cased, and A's token only in the JSON body (`"csrf":…`) → all **403 `CSRF_INVALID`** (`hash_equals`, header only for JSON). Two `X-CSRF-Token` headers (wrong, right) → **403** (Apache joins them). A form-encoded post with the right `csrf` field passes the token check but gets **400** "must be sent as application/json", so nothing changes; a cross-site attacker does not have the token anyway. `text/plain` with the right header → **400**. A cross-origin preflight (`Origin: http://evil.example`, `X-CSRF-Token` requested) → 405 with no `Access-Control-*` headers, so a browser cannot send the header from another site. Cookie `SameSite=Lax`, `HttpOnly`. |
+| **Login CSRF interplay** (Phase 2 D7, accepted) | **Pass** | After logout and login the token changes; the old token with the new session → **403**, and the old session cookie → **401**. A POST to `login.php` while logged in does not log in again (it redirects to the dashboard), so the session and token stay the same. A forced login could only put the victim in the attacker's account, where moderation affects only the attacker's own lectures. |
+| **SEC-2** IDOR | **Pass** | B on A's question 243 (hide) → **403 `FORBIDDEN`**; A on B's question 249 (answer) → **403**; neither status changed. Missing ids 999999 and 4294967539 → **404**. A student session (joined to lecture 94), with or without A's token → **401 `UNAUTHENTICATED`**. Ownership comes from the question's own `lecture_id`; the client sends no lecture id that could be forged. The 403/404 split shows whether a question id exists, which is the documented api.md order (as for lectures in Phases 3 and 4); question ids are sequential and grant nothing. |
+| **FR-6.2 AC4** No re-opening | **Pass** | 243: answer → `answered`; answer again → `answered`; hide → still **`answered`**. 248: hide → `hidden`; answer → still **`hidden`**; hide → `hidden`. 20 parallel mixed answer/hide requests on 244 → all 20 replied `answered` and the row is `answered` (the first one to run wins; `WHERE status = 'open'`). No action exists to set `open`, and `action` values `open`, `answered`, `ANSWER`, `__proto__` and `["answer"]` → **400**. |
+| **D3** Ended lecture (accepted, evidence only) | **As documented** | Question 250 in ended lecture 96 → answer → 200 `answered`. |
+| **Hidden questions never reachable** | **Pass** | After 247, 248 (`SECRET-HIDE-ME`), 302 (`<script>alert(7)</script>`) and 335 were hidden: their text appears 0 times in the owner's `get_live_stats`, the student's `get_questions`, `live.php` and `join.php`. The headless Chrome DOM of `live.php` has `secret: false`, and hidden items left both lists. Upvoting a hidden question (248) or an answered one (243) → **404**. The moderation reply carries only `{question_id, status}`, never text. |
+| **SEC-6** XSS in the queue and "Answered (n)" | **Pass** (live, browser) | `makeQuestion()`, `renderAnswered()` and `addAnswered()` use `createElement` and `textContent` only. `addAnswered()` copies `textContent` from the open item, never markup. `text.id = 'pc-q-' + id` and `aria-describedby` use the integer question id. In headless Chrome on `live.php?lecture_id=94`: every `aria-describedby` matched `^pc-q-[0-9]+$` (0 others); a question `" id="pc-answered-toggle" aria-describedby="x <b>bold</b>` showed as text, and there was still exactly 1 element with id `pc-answered-toggle`; after Mark answered on the `<img onerror>`/`<svg onload>` question and on that one, and Hide on the `<script>` one, "Answered (5)" listed both as literal text. 0 injected elements, 0 dialogs, 0 console errors. Each moderation request carried `X-CSRF-Token` and `Content-Type: application/json`, and the body was only `{question_id, action}`. |
+| **SEC-7** Voter tokens | **Pass** | 0 of the 116 voter tokens in the session folder appear in 18 KB of captured 5c responses (moderation replies including the parallel batch, `get_live_stats`, `get_questions`, `live.php`, `join.php`). The only 64-hex value in instructor pages is the instructor's own CSRF token in the meta tag and form field, as designed. |
+| **NFR-9 / SEC-1 / SEC-10** | **Pass** | `session_write_close()` right after `require_owner()`, before the update. Both statements bind `?`; the status value comes from the `MODERATION_ACTIONS` constant map, never from the request. No warning text in any body; `error.log` unchanged; `php -l` clean on `moderate_question.php`, `upvote_question.php`, `functions.php`, `live.php`. |
+
+## Re-verification of the 5b fixes
+
+| ID | Result | Evidence |
+| --- | --- | --- |
+| SEC-5-5 | **Fixed** | `"⠀"` and `"⠀⠀"` → **400** "question_text must contain visible text and no control characters."; `"Braille ⠁ ok"` → 200 (real Braille still accepted). |
+| SEC-5-6 | **Fixed** (forced race, live) | Question 335 open. A MySQL session ran `BEGIN; SELECT … FOR UPDATE; SLEEP(3); UPDATE … status='hidden'; COMMIT`. One second in, a joined student upvoted 335. The request passed the open check, then waited on the row lock (it took about 2 s). After the commit, the conditional `UPDATE … AND status = 'open'` changed 0 rows and the transaction rolled back: **404** "That question is not open in this lecture.", `upvotes = 0`, **0** `question_upvotes` rows for 335. |
+
+## Notes (not findings)
+
+- `includes/functions.php`: the docblock of `is_readable_text()` contains a literal `\n` ("or the blank\n * Braille pattern"), which is cosmetic (for the Code Reviewer).
+- `csrf_check()` reads `$_POST['csrf']` before the header, so a form-encoded post with the right token passes the token check. `read_json_body()` then rejects it, and the token is required anyway, so this is safe as it is.
+
+## Not verified (5c)
+
+- A real cross-site page in a browser posting to `moderate_question.php`. The block was shown by the missing token, the content-type rule and the preflight result with `curl`.
+- Moderation of a demo-lecture question by another instructor (lecture 1 has no questions, and it was not touched on purpose). The same 403 path was shown on the S5 lectures.
