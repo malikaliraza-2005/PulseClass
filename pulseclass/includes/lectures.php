@@ -5,6 +5,13 @@
  */
 
 /**
+ * Topic names longer than this use one type step smaller on the live page, so six rows
+ * still fit a 1366x768 projector; they are never truncated. New lecture shows it as a
+ * "fit best" hint (Phase 4 UI-4-1, owner's option A).
+ */
+const LONG_TOPIC_NAME = 40;
+
+/**
  * The lecture_id request parameter as a positive int, or 0 when it is missing,
  * not a whole number, below 1 or sent as an array.
  */

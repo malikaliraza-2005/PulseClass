@@ -186,7 +186,7 @@ require __DIR__ . '/../includes/header.php';
                 <div id="title-feedback" class="invalid-feedback"><?= e($errors['title'] ?? '') ?></div>
             </div>
 
-            <fieldset class="mb-4" aria-describedby="topics-help topics-feedback">
+            <fieldset class="mb-4" aria-describedby="topics-help topics-tip topics-feedback">
                 <legend class="form-label fs-6 fw-semibold mb-2">Topics</legend>
                 <ol class="list-unstyled mb-2" id="topic-list" data-min="<?= TOPICS_MIN ?>" data-max="<?= TOPICS_MAX ?>"
                     data-help-full="That's the maximum of <?= TOPICS_MAX ?> topics."
@@ -215,6 +215,7 @@ require __DIR__ . '/../includes/header.php';
                 <div id="topics-feedback" class="pc-field-error mb-2"<?= isset($errors['topics']) ? '' : ' hidden' ?>><?= e($errors['topics'] ?? '') ?></div>
                 <button type="button" class="btn btn-outline-primary" id="add-topic" hidden>Add topic</button>
                 <div id="topics-help" class="form-text" aria-live="polite"><?= TOPICS_MIN ?> to <?= TOPICS_MAX ?> topics, in the order you'll teach them.</div>
+                <div id="topics-tip" class="form-text">Short names (under <?= LONG_TOPIC_NAME ?> characters) fit best on a projector.</div>
             </fieldset>
 
             <button type="submit" class="btn btn-primary">Create lecture</button>

@@ -429,7 +429,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 
 ### 6.5 `instructor/create.php`
 - It is a single left-aligned form column (`34rem`). Fields: the Title, then a "Topics" fieldset with a `legend`, then numbered topic inputs. The numbers are justified here, because the order matters (it is the display order).
-- Each topic row has an input plus a **Remove** text button. Below the list sits **Add topic** with a helper "3 to 6 topics, in the order you'll teach them."
+- Each topic row has an input plus a **Remove** text button. Below the list sits **Add topic** with a helper "3 to 6 topics, in the order you'll teach them." Under it, a second, fixed helper: "Short names (under 40 characters) fit best on a projector." (Phase 4 UI-4-1: six rows fit a 1366×768 projector when at most one name wraps.)
 - When there are 3 topics, Remove is disabled and its `title` attribute says why. When there are 6, Add topic is disabled and the helper text updates.
 - The submit button reads **Create lecture**. Errors show inline under each field, and a summary alert at the top links to the first invalid field.
 

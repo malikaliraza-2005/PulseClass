@@ -32,9 +32,6 @@ $vendorScripts = ['qrcode.min.js'];
 $pageScripts = ['live.js'];
 // The poll interval (Phase 4 D1) is read by live.js, never hard-coded there.
 const LIVE_POLL_MS = 2500;
-// Names longer than this use one type step smaller on the projector, so the six-row height
-// budget still holds (UI-4-1); they are never truncated.
-const LONG_TOPIC_NAME = 40;
 $bodyData = [
     'lecture-id' => $lecture['id'],
     'poll-ms'    => LIVE_POLL_MS,

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D5 below). Branch: `phase-4/core-loop`. |
+| **Status** | **Done.** Approved by the owner on 2026-12-01. The analysis was confirmed the same day (decisions D1–D5 below). Branch: `phase-4/core-loop`. |
 | **Slices** | S4 |
 | **Goal** | A student taps a vote, and within 3 s the instructor's projected Confusion Map shows the correct score, band, bar and breakdown. This is the product's core value. |
 | **Requirements** | FR-2.3 (votes), FR-3.1 to FR-3.4, FR-5.1 to FR-5.4, SEC-2, SEC-8, NFR-1, NFR-3, NFR-9, CSS-2, CSS-3, CSS-4 |
@@ -63,7 +63,7 @@
 - [x] A re-vote never duplicates (TC-07). Cross-lecture and not-joined requests are rejected (TC-08, TC-15).
 - [x] `get_live_stats` takes under 300 ms (QA: median 36 ms, max 54 ms; regression run 10 ms).
 - [x] No open Critical or High findings. Docs synced.
-- [ ] The owner decides the UI-4-1 long-name limit (the last open Medium) and approves.
+- [x] The owner decides the UI-4-1 long-name limit (the last open Medium) and approves. **Option A (2026-12-01):** the limits stay (title 150, topic 100); New lecture shows "Short names (under 40 characters) fit best on a projector." `LONG_TOPIC_NAME` moved to `includes/lectures.php` so the hint and the live page's smaller type share one value. Approved 2026-12-01.
 
 ## Review rounds (2026-12-01)
 
@@ -72,5 +72,6 @@
 | 1 (commit `2d74e3b`) | QA: 13 pass, 0 fail, real phone pending. Security: 1 Low, 2 Info. Code: 1 Medium, 6 Low. UI: 1 High (UI-4-1, six topics did not fit a projector), 3 Medium, 8 Low. |
 | 2 (commit `9ceb62f`) | Everything fixed except UI-4-12 (deferred) and part of UI-4-7 (counts stay at step 0). UI-4-1 re-rated Medium: long names still overflow. 3 new Lows. |
 | 3 (commit `cb9f647`) | All Lows fixed. UI-4-1 measured: six rows fit at 1366×768 when at most one name wraps (to 2 lines) and the title is one line; every case fits at 1920×1080. Waiting on the owner's decision. |
+| Close | The owner passed TC-06 on a real phone and chose option A for UI-4-1. The hint was added and Phase 4 approved. |
 
 Reports: [security](../reviews/security-phase-4.md), [code](../reviews/code-phase-4.md), [UI](../reviews/ui-phase-4.md), [QA](../reviews/qa-phase-4.md).
