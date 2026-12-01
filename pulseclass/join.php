@@ -53,6 +53,7 @@ $pageScripts = ['student.js'];
 $bodyData = [
     'lecture-id'   => $lectureId,
     'lecture-code' => (string) $lecture['lecture_code'],
+    'join-url'     => 'join.php?code=' . rawurlencode((string) $lecture['lecture_code']),   // the Rejoin link
 ];
 
 /* ---- view ---- */
@@ -68,9 +69,9 @@ require __DIR__ . '/includes/header.php';
         <h1 class="pc-fs-2 mb-4 text-break"><?= e($lecture['title']) ?></h1>
         <div class="alert alert-secondary" role="status" id="pc-ended" hidden>This session has ended. Thanks for taking part.</div>
         <h2 class="visually-hidden">Topics</h2>
-        <ol class="list-unstyled mb-0">
+        <ol class="list-unstyled mb-0" id="pc-topics">
 <?php foreach ($topics as $topic): ?>
-<?php $topicId = (int) $topic['id']; $mine = $myVotes[$topicId] ?? null; ?>
+<?php $topicId = $topic['id']; $mine = $myVotes[$topicId] ?? null; ?>
             <li class="card mb-3">
                 <div class="card-body">
                     <h3 class="pc-student-topic mb-3 text-break" id="topic-name-<?= $topicId ?>"><?= e($topic['topic_name']) ?></h3>

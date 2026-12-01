@@ -84,10 +84,15 @@
     none: 'No votes yet'
   };
   const LEVELS = ['understood', 'confused', 'lost'];
+  // Wording: design.md §10 (Live status, Live errors)
   const STATUS_OK_SR = 'Connected';
   const STATUS_LOST = 'Reconnecting…';
+  const STATUS_ENDED = 'Lecture ended';
+  const STATUS_STOPPED = 'Not available';
   const TOAST_LOST = 'Connection lost, retrying…';
   const TOAST_BACK = 'Reconnected';
+  const TOAST_SERVER = 'Something went wrong on the server. Try again.';
+  const TOAST_STOPPED = "This lecture can't be shown. Open it from your lectures.";
 
   const pollMs = parseInt(document.body.getAttribute('data-poll-ms'), 10);
   const lectureId = parseInt(document.body.getAttribute('data-lecture-id'), 10);
@@ -98,7 +103,8 @@
     return String(n).padStart(2, '0');
   }
 
-  function setStatus(text, lost) {
+  // srText: what screen readers hear; it changes only when the connection state changes (§7.9).
+  function setStatus(text, lost, srText) {
     const visual = document.getElementById('pc-status-text');
     const sr = document.getElementById('pc-status-sr');
     const status = document.getElementById('pc-status');
@@ -110,7 +116,7 @@
     }
     // Screen readers hear only connection changes, never each timestamp (§7.9).
     if (sr !== null) {
-      const message = lost ? STATUS_LOST : STATUS_OK_SR;
+      const message = srText || (lost ? STATUS_LOST : STATUS_OK_SR);
       if (sr.textContent !== message) {
         sr.textContent = message;
       }
@@ -119,7 +125,7 @@
 
   function countsText(b, total) {
     if (total === 0) {
-      return '';
+      return '0 votes';   // the line keeps its height, so rows never jump (UI-4-6)
     }
     return b.understood + ' got it, ' + b.confused + ' confused, ' + b.lost + ' lost (' +
       total + (total === 1 ? ' vote)' : ' votes)');
@@ -190,12 +196,18 @@
     }
   }
 
+  // FR-5.1 AC4: polling stops; rows stop breathing and the join panel stops inviting (UI-4-9).
   function showEnded() {
+    document.documentElement.classList.add('pc-lecture-ended');
     const note = document.getElementById('pc-ended');
     if (note !== null) {
       note.hidden = false;
     }
-    setStatus('Lecture ended', false);
+    const panel = document.querySelector('.pc-join-panel');
+    if (panel !== null) {
+      panel.hidden = true;
+    }
+    setStatus(STATUS_ENDED, false, STATUS_ENDED);
   }
 
   async function poll() {
@@ -220,13 +232,14 @@
       }
       if (err.code === 'FORBIDDEN' || err.code === 'NOT_FOUND' || err.code === 'INVALID_INPUT') {
         again = false;   // retrying cannot help
-        setStatus('Not available', true);
-        showToast("This lecture can't be shown. Open it from your lectures.", 'danger');
+        setStatus(STATUS_STOPPED, true, STATUS_STOPPED);
+        showToast(TOAST_STOPPED, 'danger');
       } else {
+        // NETWORK or SERVER_ERROR: keep polling; one toast per outage (FR-5.1 AC3)
         setStatus(STATUS_LOST, true);
         if (!connectionLost) {
           connectionLost = true;
-          showToast(TOAST_LOST, 'danger');   // one toast per outage (FR-5.1 AC3)
+          showToast(err.code === 'SERVER_ERROR' ? TOAST_SERVER : TOAST_LOST, 'danger');
         }
       }
     }

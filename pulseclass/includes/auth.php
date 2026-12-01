@@ -188,32 +188,23 @@ function require_owner(PDO $pdo, int $lectureId): array
 {
     $instructor = require_login();
 
-    $lecture = false;
-    if ($lectureId > 0) {
-        $stmt = $pdo->prepare(
-            'SELECT id, instructor_id, title, lecture_code, status, created_at, ended_at
-               FROM lectures WHERE id = ?'
-        );
-        $stmt->execute([$lectureId]);
-        $lecture = $stmt->fetch();
-    }
+    require_once __DIR__ . '/lectures.php';
+    $lecture = find_lecture($pdo, $lectureId);   // CODE-4-4: one lecture query
 
-    if ($lecture === false) {
+    if ($lecture === null) {
         if (defined('IS_API')) {
             json_error(404, 'NOT_FOUND', 'That lecture does not exist.');
         }
         error_page(404, 'Lecture not found', "That lecture doesn't exist. Check the link, or open it from your lectures.");
     }
 
-    if ((int) $lecture['instructor_id'] !== $instructor['id']) {
+    if ($lecture['instructor_id'] !== $instructor['id']) {
         if (defined('IS_API')) {
             json_error(403, 'FORBIDDEN', 'This lecture belongs to another instructor.');
         }
         forbidden_page('Not your lecture', 'This lecture belongs to another instructor.');
     }
 
-    $lecture['id'] = (int) $lecture['id'];
-    $lecture['instructor_id'] = (int) $lecture['instructor_id'];
     return $lecture;
 }
 
@@ -268,4 +259,3 @@ function require_active_lecture(array $lecture): void
         json_error(410, 'LECTURE_ENDED', 'This session has ended.');
     }
 }
-

@@ -119,7 +119,7 @@ Pages link assets through the `$rootPath` view variable (`''` at the app root, `
 | **Bootstrap layer** | `includes/init.php` | Load config and includes; set the timezone, session name, save path and cookie params, and the error mode; install the error handlers; start the session | Output anything, except the plain-text 500 when `config.php` is missing and the handlers' error responses |
 | **Data access** | `includes/db.php` | Create the single PDO via `db()` | Hold business rules |
 | **Auth and guards** | `includes/auth.php` | Login, owner, CSRF, voter-token and active-lecture guards. Guards **terminate** the request (redirect for pages, `json_error` for API) | Render HTML beyond the minimal 403/404 page (`error_page()`) |
-| **Lecture data** | `includes/lectures.php` | Shared lecture queries (topics in order, the `lecture_id` parameter, collation duplicates) | Output anything or touch `$_SESSION` |
+| **Lecture data** | `includes/lectures.php` | Shared lecture queries: `find_lecture()`, topics in order, the `lecture_id` parameter, collation duplicates, `topic_stats()` (scored), `active_voters()`, `voter_votes()`, `lecture_questions()` | Output anything or touch `$_SESSION` |
 | **Domain helpers** | `includes/functions.php` | Pure helpers: escaping, JSON I/O, code generation, scoring and bands | Touch `$_SESSION`, or echo outside the JSON helpers |
 | **Pages** | `index.php`, `join.php`, `instructor/*.php` | Handle GET render and form POST → redirect (Post/Redirect/Get); include `header.php`/`footer.php` | Return JSON |
 | **API** | `api/*.php` | Return the JSON envelope only; define `IS_API` before including `init.php` | Return HTML, redirect, or print warnings |

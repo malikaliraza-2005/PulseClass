@@ -182,6 +182,15 @@ ON DUPLICATE KEY UPDATE understanding_level = ?;
 ```
 Bind the level twice as positional parameters. Do not use `VALUES()`: MySQL 8.0.20+ deprecates it, and MariaDB does not support the `AS new` alias syntax.
 
+### 6.3a A voter's own votes (Phase 4 D2: join.php restores the pressed buttons)
+```sql
+SELECT f.topic_id, f.understanding_level
+FROM feedback f
+JOIN topics t ON t.id = f.topic_id
+WHERE t.lecture_id = ? AND f.voter_token = ?;
+```
+The token comes from the session only. The result decides which button is pressed; the token is never output.
+
 ### 6.4 Topic belongs to lecture
 ```sql
 SELECT 1 FROM topics WHERE id = ? AND lecture_id = ?;

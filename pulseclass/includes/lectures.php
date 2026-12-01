@@ -10,8 +10,8 @@
  */
 function lecture_id_param(array $source): int
 {
-    $id = filter_var($source['lecture_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    return $id === false ? 0 : (int) $id;
+    // One parsing rule for every ID (CODE-4-4): digits only, no sign or spaces.
+    return positive_int($source['lecture_id'] ?? null);
 }
 
 /**
@@ -69,7 +69,12 @@ function find_lecture(PDO $pdo, int $lectureId): ?array
     );
     $stmt->execute([$lectureId]);
     $row = $stmt->fetch();
-    return $row === false ? null : $row;
+    if ($row === false) {
+        return null;
+    }
+    $row['id'] = (int) $row['id'];
+    $row['instructor_id'] = (int) $row['instructor_id'];
+    return $row;
 }
 
 /**
@@ -152,17 +157,19 @@ function voter_votes(PDO $pdo, int $lectureId, string $voterToken): array
  */
 function lecture_questions(PDO $pdo, int $lectureId, string $status): array
 {
-    $sql = $status === 'answered'
-        ? "SELECT id AS question_id, question_text, upvotes, created_at
+    // CODE-4-5: only 'open' and 'answered'; anything else (including 'hidden') is a bug.
+    $sql = match ($status) {
+        'answered' => "SELECT id AS question_id, question_text, upvotes, created_at
              FROM questions
             WHERE lecture_id = ? AND status = 'answered'
             ORDER BY upvotes DESC, id DESC
-            LIMIT 50"
-        : "SELECT id AS question_id, question_text, upvotes, created_at
+            LIMIT 50",
+        'open' => "SELECT id AS question_id, question_text, upvotes, created_at
              FROM questions
             WHERE lecture_id = ? AND status = 'open'
             ORDER BY upvotes DESC, created_at ASC, id ASC
-            LIMIT 50";
+            LIMIT 50",
+    };
     $stmt = $pdo->prepare($sql);
     $stmt->execute([$lectureId]);
 
@@ -177,4 +184,3 @@ function lecture_questions(PDO $pdo, int $lectureId, string $status): array
     }
     return $questions;
 }
-

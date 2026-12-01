@@ -9,7 +9,7 @@ There are two kinds of server interface:
 - **Response type.** Every response from `api/*.php` is JSON: `Content-Type: application/json; charset=utf-8`. The API **never** returns an HTML page or redirect, and never contains PHP warnings: API files set `display_errors=0` and log errors with `error_log`.
 - **Unknown paths.** A request for any file under `api/` that does not exist gets 404 `NOT_FOUND` as JSON (`api/.htaccess` rewrites it to `api/not_found.php`). Apache's HTML error page is never shown.
 - **Fatal errors.** A runtime fatal error in an API file (or in anything it includes after `init.php`) still returns 500 `SERVER_ERROR` as JSON, through a shutdown handler in `init.php`. A **parse error in the entry file itself** stops PHP before `init.php` runs, so it returns an empty 500 instead (error display is off in the root `.htaccess`, so no path leaks). `php -l` on every file is part of each slice's checklist, so this never ships. `api.js` treats it as `SERVER_ERROR`.
-- **Request bodies.** POST requests send `Content-Type: application/json`. `read_json_body()` decodes `php://input` and returns 400 `INVALID_INPUT` if the body is not a JSON object.
+- **Request bodies.** POST requests send `Content-Type: application/json`. `read_json_body()` returns 400 `INVALID_INPUT` if the content type is anything else (a cross-site `<form>` can send `text/plain` or form-encoded bodies without a CORS preflight, never JSON; SEC-4-1), if the body is over 8 KB (SEC-4-3), or if it is not a JSON object.
 - **Envelopes.**
   - Success: `{"status":"success","data":{...}}`.
   - Error: `{"status":"error","code":"<CODE>","message":"<human readable>"}`.
@@ -214,6 +214,7 @@ apiRequest(path, { method = 'GET', body = null } = {}) -> Promise<data>
 - It aborts a request after **10 s** and rejects with code `NETWORK` (status 0), so a hung request cannot stall polling ([open-questions.md](open-questions.md) Q9).
 
 ```text
-showToast(message, variant = 'secondary')
+showToast(message, variant = 'secondary', link = null)
 ```
 - Appends a Bootstrap toast to the single `aria-live="polite"` container and shows it.
+- `link` (optional) is `{ href, text }`: one link after the message, built with `createElement`, for example **Rejoin** on a `NOT_JOINED` vote error (design.md §8).

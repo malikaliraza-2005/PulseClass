@@ -13,6 +13,7 @@
  *   $preloadPinFont bool  preload the Atkinson Mono PIN font (pages that show or take a PIN)
  *   $vendorScripts array  library files in assets/vendor/, loaded by footer.php before api.js
  *   $showAnonymityNote bool footer.php shows the anonymity line unless this is false
+ *   $headerContainer string container class for the header row (default 'container-xxl')
  *   $instructor  ?array  the logged-in instructor (from require_login()); when set, the
  *                        header shows the instructor navbar with the name and Log out
  * All are optional. Requires e() from includes/functions.php (loaded by init.php)
@@ -26,6 +27,8 @@ $htmlClass = isset($htmlClass) ? trim((string) $htmlClass) : '';
 $rootPath = isset($rootPath) ? (string) $rootPath : '';
 $instructor = (isset($instructor) && is_array($instructor)) ? $instructor : null;
 $bodyData = (isset($bodyData) && is_array($bodyData)) ? $bodyData : [];
+$headerContainer = (isset($headerContainer) && preg_match('/\A[a-z0-9 -]+\z/', (string) $headerContainer) === 1)
+    ? (string) $headerContainer : 'container-xxl';
 $preloadPinFont = !empty($preloadPinFont);
 
 if (!isset($meta['title']) || trim((string) $meta['title']) === '') {
@@ -62,7 +65,7 @@ foreach ($bodyData as $dataKey => $dataValue) {
 <a class="visually-hidden-focusable pc-skip-link" href="#main">Skip to main content</a>
 <header class="pc-site-header">
 <?php if ($instructor !== null): ?>
-    <nav class="container-xxl py-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-2" aria-label="Instructor">
+    <nav class="<?= e($headerContainer) ?> py-2 d-flex flex-wrap align-items-center column-gap-3 row-gap-2" aria-label="Instructor">
         <a class="pc-wordmark" href="<?= e($rootPath . 'instructor/dashboard.php') ?>">PulseClass</a>
         <div class="d-flex flex-wrap align-items-center justify-content-end column-gap-3 row-gap-2 ms-auto">
             <span class="text-body-secondary text-break"><?= e($instructor['name'] ?? '') ?></span>
@@ -73,7 +76,7 @@ foreach ($bodyData as $dataKey => $dataValue) {
         </div>
     </nav>
 <?php else: ?>
-    <div class="container-xxl py-3">
+    <div class="<?= e($headerContainer) ?> py-3">
         <span class="pc-wordmark">PulseClass</span>
     </div>
 <?php endif; ?>

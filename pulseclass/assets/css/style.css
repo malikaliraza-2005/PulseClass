@@ -284,28 +284,69 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
   border: 1px solid var(--pc-rule);
   border-radius: var(--bs-border-radius);
 }
+/* Height budget (UI-4-1): six rows plus the header fit a 1366x768 projector with the join info
+   showing. A row is one heading line (name, band, score), the bar, the 6px strip and the
+   counts line, with tight spacing. The counts line always has text, so rows never jump. */
 .pc-topic-row {
+  display: grid;
+  row-gap: .2rem;
   border-bottom: 1px solid var(--pc-rule);
   border-left: 6px solid var(--pc-none);
-  padding: .75rem 1rem;
+  padding: .375rem .75rem;
 }
 .pc-topic-row:last-child { border-bottom: 0; }
+/* Line 1: name | band | score. Below md the band drops under the name. */
+.pc-topic-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name score" "band score";
+  column-gap: .75rem;
+  align-items: baseline;
+}
 .pc-topic-name {
-  min-width: 0;                 /* lets a long unbroken name wrap inside the flex row (UI-3-2) */
+  grid-area: name;
+  min-width: 0;                 /* a long unbroken name wraps inside its column (UI-3-2) */
   overflow-wrap: anywhere;
   font-size: var(--pc-fs-1);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
 }
+.pc-band { grid-area: band; color: var(--pc-ink); font-weight: 600; white-space: nowrap; }
 .pc-topic-score {
-  flex: 0 0 4ch;
+  grid-area: score;
+  min-width: 3ch;
   text-align: right;
   font-size: var(--pc-fs-2);
   font-weight: 700;
   line-height: 1;
 }
+/* Band label (§7.8): a 10x10 chip in the band colour plus the word in ink */
+.pc-band-chip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: .4em;
+  background-color: var(--pc-band-color);
+}
+.pc-topic-row[data-band="pending"] .pc-band-chip { visibility: hidden; }
+/* The bar always spans the full row width, so equal scores draw equal bars (UI-4-2) */
 .pc-topic-bar { --bs-progress-height: 16px; }
-.pc-band-word { flex: 0 0 auto; color: var(--pc-ink); }
+.pc-counts { line-height: 1.3; }
+/* Line 3: the breakdown strip, then the counts in words; side by side from md (the budget) */
+.pc-topic-foot { display: grid; row-gap: .25rem; }
+@media (min-width: 768px) {
+  .pc-topic-foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    align-items: center;
+  }
+  .pc-counts { white-space: nowrap; }
+  .pc-topic-head {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "name band score";
+  }
+  .pc-band { font-size: var(--pc-fs-1); }
+}
 
 /* Band colours, keyed off data-band (set by live.js from the API's band, §3.2, §7.2).
    "pending" is the neutral state before the first poll: an empty track. */
@@ -324,7 +365,6 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 .pc-seg-understood { background-color: var(--pc-good); }
 .pc-seg-confused   { background-color: var(--pc-watch); }
 .pc-seg-lost       { background-color: var(--pc-attention); }
-.pc-counts { font-size: var(--pc-fs-0); }
 
 /* CSS-2: bars glide to each new value, after the first render only (nothing animates on load, §4.5) */
 html.pc-map-ready .pc-topic-bar .progress-bar {
@@ -339,6 +379,7 @@ html.pc-map-ready .pc-breakdown .progress { transition: width 600ms cubic-bezier
   to   { background-color: rgba(194, 49, 43, .05); }
 }
 .pc-topic-row[data-band="attention"] { animation: pc-breathe 2.4s ease-in-out infinite; }
+html.pc-lecture-ended .pc-topic-row[data-band="attention"] { animation: none; }   /* UI-4-9 */
 
 /* Status line (§7.9) */
 .pc-status { color: var(--pc-ink-muted); }
@@ -351,7 +392,7 @@ html.pc-map-ready .pc-breakdown .progress { transition: width 600ms cubic-bezier
 }
 @media (min-width: 992px) {
   .pc-topic-name  { font-size: var(--pc-fs-2); }
-  .pc-topic-score { font-size: var(--pc-fs-4); }
+  .pc-topic-score { font-size: var(--pc-fs-3); }   /* step 3, not 4: the six-row budget (UI-4-1) */
   .pc-topic-bar   { --bs-progress-height: 20px; }
 }
 
@@ -391,6 +432,17 @@ html:has(.pc-student-bar) { scroll-padding-top: 4rem; }
 /* The pressed button gains a visual "✓ " (the accessible name stays the label; aria-pressed says it) */
 .pc-vote-check { display: none; }
 .pc-vote-group .btn[aria-pressed="true"] .pc-vote-check { display: inline; }
+/* While a vote is in flight the group is busy (aria-disabled keeps focus on the button, UI-4-3) */
+.pc-vote-group.pc-pending .btn { opacity: .65; pointer-events: none; }
+/* Touch screens keep :hover after a tap, so a failed vote would look selected (UI-4-4):
+   on those screens an unpressed button keeps its outline look when hovered. */
+@media (hover: none) {
+  .pc-vote-group .btn:not(.active) {
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-border-color: var(--bs-btn-border-color);
+  }
+}
 
 
 /* ----- Toasts (design.md §7.10). The container sits bottom right on every width

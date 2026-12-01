@@ -124,7 +124,8 @@
   }
 
   /** Shows a Bootstrap toast in the single aria-live container, built with createElement and textContent only. */
-  function showToast(message, variant = 'secondary') {
+  // link (optional): { href, text } adds one link after the message, e.g. "Rejoin" (design.md §8).
+  function showToast(message, variant = 'secondary', link = null) {
     const container = document.getElementById(TOAST_CONTAINER_ID);
     if (!container || !window.bootstrap) {
       return;
@@ -149,6 +150,13 @@
     const text = document.createElement('div');
     text.className = 'toast-body';
     text.textContent = String(message);
+    if (link !== null && typeof link === 'object' && typeof link.href === 'string' && typeof link.text === 'string') {
+      const anchor = document.createElement('a');
+      anchor.href = link.href;
+      anchor.textContent = link.text;
+      anchor.className = 'ms-2 fw-semibold';
+      text.appendChild(anchor);
+    }
 
     const close = document.createElement('button');
     close.type = 'button';

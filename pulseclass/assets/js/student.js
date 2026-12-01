@@ -11,11 +11,12 @@
     return;
   }
 
+  const joinUrl = document.body.getAttribute('data-join-url');
+
   // Toast text per error code (design.md §8, Join: topics). JS branches on code, never message.
   const VOTE_ERRORS = {
-    NOT_JOINED: "Your session expired. Reopen the join link.",
-    NETWORK: "Couldn't reach the server. Check your Wi-Fi and try again.",
-    LECTURE_ENDED: 'This session has ended.'
+    NOT_JOINED: 'Your session expired. Reopen the join link.',
+    NETWORK: "Couldn't reach the server. Check your Wi-Fi and try again."
   };
   const VOTE_ERROR_DEFAULT = "Your vote didn't go through. Try again.";
 
@@ -36,10 +37,17 @@
     return pressed ? pressed.getAttribute('data-level') : null;
   }
 
+  // The group is marked busy with aria-disabled, not the disabled attribute: disabling the
+  // focused button would throw keyboard focus to <body> (UI-4-3). Clicks are ignored while busy.
   function setPending(group, button, pending) {
     group.classList.toggle('pc-pending', pending);
+    group.setAttribute('aria-busy', pending ? 'true' : 'false');
     buttonsOf(group).forEach(function (b) {
-      b.disabled = pending;
+      if (pending) {
+        b.setAttribute('aria-disabled', 'true');
+      } else {
+        b.removeAttribute('aria-disabled');
+      }
     });
     const existing = button.querySelector('.spinner-border');
     if (pending && existing === null) {
@@ -52,14 +60,18 @@
     }
   }
 
-  // 410: the lecture ended. Remove every vote control and show the ended note (design.md §6.2).
+  // 410: the lecture ended. The topic cards and their controls go, and the ended note takes
+  // focus, so it is announced once (design.md §6.2; UI-4-9, UI-4-11).
   function showEnded() {
-    Array.prototype.forEach.call(document.querySelectorAll('.pc-vote-group'), function (group) {
-      group.remove();
-    });
+    const topics = document.getElementById('pc-topics');
+    if (topics !== null) {
+      topics.remove();
+    }
     const note = document.getElementById('pc-ended');
     if (note !== null) {
       note.hidden = false;
+      note.setAttribute('tabindex', '-1');
+      note.focus();
     }
   }
 
@@ -83,12 +95,11 @@
       setPending(group, button, false);
       setPressed(group, previous);   // FR-3.2 AC3: the previous selection stays
       if (err.code === 'LECTURE_ENDED') {
-        showEnded();
+        showEnded();                 // the note says it; no toast as well
+        return;
       }
-      showToast(VOTE_ERRORS[err.code] || VOTE_ERROR_DEFAULT, 'danger');
-      if (document.body.contains(button)) {
-        button.focus();
-      }
+      const rejoin = (err.code === 'NOT_JOINED' && joinUrl) ? { href: joinUrl, text: 'Rejoin' } : null;
+      showToast(VOTE_ERRORS[err.code] || VOTE_ERROR_DEFAULT, 'danger', rejoin);
     }
   }
 

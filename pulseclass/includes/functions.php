@@ -72,6 +72,9 @@ function json_error(int $http, string $code, string $message): never
     ]);
 }
 
+/** The largest JSON request body accepted (SEC-4-3). */
+const JSON_BODY_MAX_BYTES = 8192;
+
 /**
  * Decode the request body as a JSON object and return it as an array.
  * Anything other than a JSON object (empty body, invalid JSON, a list,
@@ -79,7 +82,22 @@ function json_error(int $http, string $code, string $message): never
  */
 function read_json_body(): array
 {
-    $raw = file_get_contents('php://input');
+    // SEC-4-1: only real JSON requests. A cross-site <form> can send text/plain or
+    // form-encoded bodies without a CORS preflight, but never application/json.
+    $type = strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0]));
+    if ($type !== 'application/json') {
+        json_error(400, 'INVALID_INPUT', 'The request body must be sent as application/json.');
+    }
+
+    // SEC-4-3: every request body in this API is a few hundred bytes.
+    $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($length > JSON_BODY_MAX_BYTES) {
+        json_error(400, 'INVALID_INPUT', 'The request body is too large.');
+    }
+    $raw = file_get_contents('php://input', false, null, 0, JSON_BODY_MAX_BYTES + 1);
+    if ($raw !== false && strlen($raw) > JSON_BODY_MAX_BYTES) {
+        json_error(400, 'INVALID_INPUT', 'The request body is too large.');
+    }
 
     if ($raw === false || trim($raw) === '') {
         json_error(400, 'INVALID_INPUT', 'The request body is empty.');
@@ -332,9 +350,8 @@ function positive_int(mixed $value): int
     if (is_int($value)) {
         return $value > 0 ? $value : 0;
     }
-    if (is_string($value) && preg_match('/\A[1-9][0-9]{0,9}\z/', $value) === 1 && (int) $value <= PHP_INT_MAX) {
+    if (is_string($value) && preg_match('/\A[1-9][0-9]{0,9}\z/', $value) === 1) {
         return (int) $value;
     }
     return 0;
 }
-

@@ -38,3 +38,6 @@
 - [ ] The print preview shows no navbar or buttons, and the band words are present.
 - [ ] The full flow works: create, join, vote, ask, moderate, end, summary.
 - [ ] No open Critical or High findings. Docs synced, and the owner approves.
+
+## Carried in from Phase 4
+- **SEC-4-2:** `submit_feedback` checks that the lecture is active and then writes, with no lock between them, so a vote racing **End lecture** can land just after `ended_at`. When `end.php` is built, either make the vote insert conditional on the lecture still being active, or record the race as accepted.

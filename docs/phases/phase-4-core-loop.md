@@ -41,7 +41,7 @@
 | P4-1 | `require_active_lecture()`, `compute_score()`, `band_for()`; check them against **every** row of `requirements.md` §3.4 | Backend Developer | ∥ A | `functions.php`, `auth.php` |
 | P4-2 | `api/submit_feedback.php`: check order, topic-in-lecture check, upsert binding the level twice, 410 | Backend Developer | → P4-1 | `api/submit_feedback.php` |
 | P4-3 | `api/get_live_stats.php`: aggregate `LEFT JOIN`, `active_voters`, open and answered questions, owner guard, `session_write_close()`, `X-Robots-Tag: noindex` | Backend Developer | → P4-1 | `api/get_live_stats.php` |
-| P4-4 | `student.js` voting: pending spinner, `aria-pressed`, "✓" prefix, error rollback, `localStorage` restore (FR-2.3, FR-3.2) | Frontend Developer | ∥ A (works from the `api.md` contract) | `assets/js/student.js` |
+| P4-4 | `student.js` voting: pending spinner, `aria-pressed`, "✓" prefix, error rollback; the pressed state is restored by the server (D2) (FR-2.3, FR-3.2) | Frontend Developer | ∥ A (works from the `api.md` contract) | `assets/js/student.js` |
 | P4-5 | `live.js` polling and rendering: `setTimeout` chain, topic rows, bars, breakdown strip, null score, status line, reconnect toast, 401 redirect | Frontend Developer | ∥ A | `assets/js/live.js` |
 | P4-6 | CSS-2 bar transition; CSS-3 breathing with the reduced-motion fallback; CSS-4 vote layout; `html.pc-live` type scaling | Frontend Developer | ∥ A | `assets/css/style.css` |
 | P4-7 | Integration: both pages against the real API on the LAN, with 2 or more devices | Lead Developer + both developers | → P4-2 … P4-6 | Integration log in `docs/reviews/qa-phase-4.md` |

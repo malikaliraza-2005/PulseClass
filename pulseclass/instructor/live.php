@@ -30,21 +30,21 @@ $meta = ['title' => 'Live: ' . mb_strimwidth((string) $lecture['title'], 0, 40, 
 $htmlClass = 'pc-live';
 $vendorScripts = ['qrcode.min.js'];
 $pageScripts = ['live.js'];
-// The poll interval (Phase 4 D1) and the summary path are read by live.js, never hard-coded there.
+// The poll interval (Phase 4 D1) is read by live.js, never hard-coded there.
 const LIVE_POLL_MS = 2500;
 $bodyData = [
-    'lecture-id'  => $lecture['id'],
-    'poll-ms'     => LIVE_POLL_MS,
-    'summary-url' => 'summary.php?lecture_id=' . $lecture['id'],
+    'lecture-id' => $lecture['id'],
+    'poll-ms'    => LIVE_POLL_MS,
 ];
+$headerContainer = 'container-fluid px-3 px-lg-4';   // the header lines up with the full-width page (UI-4-10)
 $preloadPinFont = true;
 $showAnonymityNote = false;
 
 /* ---- view ---- */
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="container-fluid px-3 px-lg-4 py-4">
-    <div class="d-flex flex-wrap align-items-baseline column-gap-4 row-gap-1 mb-3">
+<div class="container-fluid px-3 px-lg-4 py-2">
+    <div class="d-flex flex-wrap align-items-baseline column-gap-4 row-gap-1 mb-2">
         <h1 class="mb-0 me-auto text-break"><?= e($lecture['title']) ?></h1>
         <p class="mb-0 pc-num" id="pc-voters">Voters: <span id="pc-voters-count">–</span></p>
         <p class="mb-0 pc-status" role="status" id="pc-status">
@@ -83,23 +83,23 @@ require __DIR__ . '/../includes/header.php';
             <ol class="list-unstyled mb-0 pc-topic-list">
 <?php foreach ($topics as $topic): ?>
                 <li class="pc-topic-row" data-topic-id="<?= e((string) $topic['id']) ?>" data-band="pending">
-                    <div class="d-flex align-items-baseline justify-content-between gap-3">
-                        <h3 class="pc-topic-name mb-1"><?= e($topic['topic_name']) ?></h3>
+                    <div class="pc-topic-head">
+                        <h3 class="pc-topic-name mb-0"><?= e($topic['topic_name']) ?></h3>
+                        <span class="pc-band"><span class="pc-band-chip" aria-hidden="true"></span><span class="pc-band-word"></span></span>
                         <span class="pc-topic-score pc-num" aria-hidden="true">…</span>
                     </div>
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="progress flex-grow-1 pc-topic-bar" role="progressbar" aria-label="Score"
-                             aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading">
-                            <div class="progress-bar" style="width: 0%"></div>
+                    <div class="progress pc-topic-bar" role="progressbar" aria-label="Score"
+                         aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading">
+                        <div class="progress-bar" style="width: 0%"></div>
+                    </div>
+                    <div class="pc-topic-foot">
+                        <div class="progress-stacked pc-breakdown" aria-hidden="true">
+                            <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-understood"></div></div>
+                            <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-confused"></div></div>
+                            <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-lost"></div></div>
                         </div>
-                        <span class="pc-band-word"></span>
+                        <p class="pc-counts text-body-secondary mb-0">&nbsp;</p>
                     </div>
-                    <div class="progress-stacked pc-breakdown mt-2" aria-hidden="true">
-                        <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-understood"></div></div>
-                        <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-confused"></div></div>
-                        <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-lost"></div></div>
-                    </div>
-                    <p class="pc-counts text-body-secondary mb-0 mt-1"></p>
                 </li>
 <?php endforeach; ?>
             </ol>

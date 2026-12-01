@@ -131,8 +131,8 @@ The font files are vendored as `woff2` (Latin subset) in `assets/vendor/fonts/` 
 | 0 | 1 | 16 | Body, inputs, question text |
 | 1 | 1.25 | 20 | Vote buttons (`btn-lg`), topic names on the student page, card headings |
 | 2 | 1.563 | 25 | Page titles (h1 on app pages), topic names on the live page |
-| 3 | 1.953 | 31 | Overall score on the summary |
-| 4 | 2.441 | 39 | Score numerals on the live page (desktop) |
+| 3 | 1.953 | 31 | Overall score on the summary; score numerals on the live page from `lg` (step 2 below) |
+| 4 | 2.441 | 39 | Reserved (live score numerals use step 3 so six rows fit a 1366×768 projector, Phase 4 UI-4-1) |
 | PIN | `clamp(2.75rem, 7vw, 6rem)` | 44–96 | PIN on the live page (CSS-6) |
 | PIN input | 2rem | 32 | Index page PIN field |
 
@@ -377,7 +377,8 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
 ┌──────────────────────────────────────────────────────────────────────────────────┐
 │ PulseClass   Web Technologies Lecture 5          Updated 10:42:05   [End lecture]│
 ├───────────────────────────────────────────────────────┬──────────────────────────┤
-│ Voters: 31                                            │ Join at                  │
+│ (title)                     Voters: 31   Updated 10:42:05  (Phase 4 D4)          │
+│                                                       │ Join at                  │
 │                                                       │ K 7 Q M 3 X              │ PIN mono, clamp to 6rem
 │▌PHP PDO Database Connection                     85    │ 192.168.1.20/pulseclass/ │
 │▌█████████████████████████████████████░░░░░░  Good     │ join.php?code=K7QM3X     │
@@ -396,11 +397,11 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
        col-lg-8                                               col-lg-4
 ```
 
+- **Height budget (Phase 4, UI-4-1).** Six topic rows plus the header must fit a 1366×768 projector with the join info showing (measured: the sixth row ends at 749 px). Rows use `.375rem` padding and `.2rem` gaps. Add a row and you must re-check the budget (§14).
 - **Row anatomy:**
-  - Line 1: the topic name (step 2) on the left. The score numeral (step 4, 700, tabular) sits in a fixed right column about `4ch` wide, so all the numbers line up vertically.
-  - Line 2: the Bootstrap `progress` bar, 20 px tall on `lg` (a thick marker stroke), with the band word at the right end, outside the fill.
-  - Line 3: the **breakdown strip**. It is a 6 px `progress-stacked` showing the understood, confused and lost proportions in green, amber and red ([requirements.md FR-5.3 AC5](requirements.md#module-5-confusion-map-instructor-live-view)).
-  - Line 4: the counts in words, in `--pc-ink-muted`: "22 got it, 7 confused, 1 lost (30 votes)". Words are used instead of "22 · 7 · 1", which is unreadable from a distance and means nothing without a legend.
+  - Line 1: the topic name (step 2 from `lg`) on the left, then the band label (§7.8: chip plus word, step 1, 600), then the score numeral (step 3 from `lg`, 700, tabular, right-aligned, at least `3ch`). Below `md` the band label drops under the name.
+  - Line 2: the Bootstrap `progress` bar, 20 px tall on `lg` (a thick marker stroke), always the full row width, so equal scores draw equal bars (UI-4-2).
+  - Line 3: the **breakdown strip** (6 px `progress-stacked`, understood, confused and lost in green, amber and red; [requirements.md FR-5.3 AC5](requirements.md#module-5-confusion-map-instructor-live-view)), then the counts in words in `--pc-ink-muted`: "22 got it, 7 confused, 1 lost (30 votes)", or "0 votes". From `md` they share the line (strip left, counts right); below `md` the counts go under the strip. Words are used instead of "22 · 7 · 1", which is unreadable from a distance and means nothing without a legend. The counts line always has text, so a row never changes height.
 - **Why the breakdown strip exists.** Two topics can both score 50: one with everybody half-confused (0/2/0) and one with a split room (1/0/1, as in the tie-break example). Those call for different teaching responses: re-explain to everyone, or pair students up. The strip makes the difference visible at a glance, and it needs **no API change**, because `breakdown` is already in the response.
 - **Score for no votes:** the numeral column shows an en dash `–`, and the bar is full-width graphite labelled "No votes yet".
 - **"Hide join info"** collapses the right-column join panel to a single line ("Join with code K7QM3X" plus a **Show join info** button) once most students are in. That gives the map more room on the projector. It is a plain Bootstrap `collapse`; its state is not persisted.
@@ -534,6 +535,9 @@ Voice: plain, calm and direct, in sentence case. Errors say what happened and wh
 | Create button | "Create lecture" (and the dashboard button reads "New lecture") |
 | Live status | "Updated 10:42:05" / "Reconnecting…" |
 | Live empty | "Waiting for votes. Share the join code." (the join panel is on the right on wide screens and on top on narrow ones) |
+| Live voters | "Voters: 31" |
+| Live errors | Status "Not available" plus toast "This lecture can't be shown. Open it from your lectures." (403/404: polling stops); toast "Connection lost, retrying…" then "Reconnected" (network); toast "Something went wrong on the server. Try again." (500, polling continues); status and note "Lecture ended" / "Lecture ended. View summary" |
+| Vote errors (student) | "Your session expired. Reopen the join link." with a **Rejoin** link (403); "Couldn't reach the server. Check your Wi-Fi and try again." (network); "Your vote didn't go through. Try again." (other); 410 shows the ended note only, no toast |
 | Moderation buttons / toast | "Mark answered" → toast "Marked answered"; "Hide" → toast "Question hidden" |
 | End | button "End lecture", modal "End this lecture?", toast none (redirects) |
 | Summary sections | "Overall comprehension", "Re-teach first", "All topics", "Unanswered questions (n)" |
