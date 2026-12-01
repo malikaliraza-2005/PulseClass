@@ -57,7 +57,25 @@
 | `seo.php`, `og-image.png` | SEO Specialist |
 
 ## Gate 3 (exit criteria)
-- [ ] TC-02, TC-03 and TC-04 (steps 1–2) pass.
+- [x] TC-02, TC-03 and TC-04 (steps 1–2) pass ([qa-phase-3.md](../reviews/qa-phase-3.md); TC-02 steps 1 and 3 became a full pass after QA-3-1 was fixed).
 - [x] A real phone on the LAN joins by scanning the QR code (the owner ran it on 2026-12-01 and reported a pass).
-- [ ] View-source of `join.php` shows no voter token.
-- [ ] No open Critical or High findings. Docs synced, and the owner approves.
+- [x] View-source of `join.php` shows no voter token (QA and Security).
+- [x] No open Critical, High or Medium findings. Docs synced.
+- [ ] The owner approves.
+
+## Review rounds (2026-12-01)
+
+| Round | Result |
+| --- | --- |
+| 1 (commits `f033079`, `f799869`) | QA: 21 pass, 1 partial, 1 pending the owner. Security: 2 Low. Code: 9 Low. SEO: 1 Medium, 7 Low. UI: 1 High (UI-3-1), 2 Medium, 11 Low. |
+| 2 (commit `c8ca1b8`) | Everything fixed except UI-3-6 and UI-3-10, deferred to Phase 7. The UI re-check found UI-3-15 (Medium: the 320 px QR lacked a quiet zone) and 2 new Lows. |
+| 3 (commit `74f176d`) | All fixed and re-verified in the browser. Nothing is open. |
+
+The owner's phone scan (TC-03 step 3) passed. Reports: [security](../reviews/security-phase-3.md), [code](../reviews/code-phase-3.md), [UI](../reviews/ui-phase-3.md), [SEO](../reviews/seo-phase-3.md), [QA](../reviews/qa-phase-3.md).
+
+Lead decisions taken under the owner's "go with recommendations" (2026-12-01), awaiting approval at Gate 3:
+- the live page uses the full screen width (UI-3-1);
+- only the code line is sticky on `join.php` (UI-3-3);
+- a wrong topic count marks every row invalid (QA-3-1);
+- the PIN paste clean-up (CODE-3-8);
+- the index title "Join a lecture: anonymous feedback" (SEO-3-4).
