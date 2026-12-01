@@ -13,7 +13,8 @@ This folder is the **source of truth** for PulseClass. Code follows these docs. 
 | 4 | [database.md](database.md) | Tables, constraints, seed data, canonical queries, `$_SESSION` keys | touching SQL |
 | 5 | [api.md](api.md) | JSON endpoints, PHP page routes, envelopes, error codes | writing PHP endpoints or `fetch` calls |
 | 6 | [integrations.md](integrations.md) | Vendored libraries, XAMPP, LAN demo setup | setup and deployment |
-| 7 | [testing.md](testing.md) | Testing strategy and the 16 manual test cases | marking anything "done" |
+| 7 | [testing.md](testing.md) | Testing strategy and the 17 manual test cases | marking anything "done" |
+| 7a | [demo-rehearsal.md](demo-rehearsal.md) | The owner's 5-device rehearsal (SM-1), Lighthouse run and 3 m projector check | the live demo |
 | 8 | [implementation-plan.md](implementation-plan.md) | The agent roster, orchestration rules, SEO scope and the phase index | running any phase |
 | 8a | [phases/](phases/) | One file per phase (0–8): tasks, assigned agents, parallel groups, file ownership, exit gate | starting that phase |
 | 9 | [decisions/](decisions/) | Why key choices were made (ADRs) | changing a key choice |
