@@ -32,20 +32,24 @@ $vendorScripts = ['qrcode.min.js'];
 $pageScripts = ['live.js'];
 // The poll interval (Phase 4 D1) is read by live.js, never hard-coded there.
 const LIVE_POLL_MS = 2500;
+// Names longer than this use one type step smaller on the projector, so the six-row height
+// budget still holds (UI-4-1); they are never truncated.
+const LONG_TOPIC_NAME = 40;
 $bodyData = [
     'lecture-id' => $lecture['id'],
     'poll-ms'    => LIVE_POLL_MS,
 ];
-$headerContainer = 'container-fluid px-3 px-lg-4';   // the header lines up with the full-width page (UI-4-10)
+$headerContainer = 'container-fluid px-lg-4';   // the header lines up with the full-width page (UI-4-10)
 $preloadPinFont = true;
 $showAnonymityNote = false;
 
 /* ---- view ---- */
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="container-fluid px-3 px-lg-4 py-2">
+<div class="container-fluid px-lg-4 py-2">
     <div class="d-flex flex-wrap align-items-baseline column-gap-4 row-gap-1 mb-2">
         <h1 class="mb-0 me-auto text-break"><?= e($lecture['title']) ?></h1>
+        <p class="text-body-secondary mb-0" id="pc-empty-note" hidden>Waiting for votes. Share the join code.</p>
         <p class="mb-0 pc-num" id="pc-voters">Voters: <span id="pc-voters-count">–</span></p>
         <p class="mb-0 pc-status" role="status" id="pc-status">
             <span class="visually-hidden" id="pc-status-sr"></span>
@@ -79,12 +83,11 @@ require __DIR__ . '/../includes/header.php';
 
         <div class="col-lg-8 order-lg-1">
             <h2 class="visually-hidden">Topics</h2>
-            <p class="text-body-secondary mb-2" id="pc-empty-note" hidden>Waiting for votes. Share the join code.</p>
             <ol class="list-unstyled mb-0 pc-topic-list">
 <?php foreach ($topics as $topic): ?>
                 <li class="pc-topic-row" data-topic-id="<?= e((string) $topic['id']) ?>" data-band="pending">
                     <div class="pc-topic-head">
-                        <h3 class="pc-topic-name mb-0"><?= e($topic['topic_name']) ?></h3>
+                        <h3 class="pc-topic-name mb-0<?= mb_strlen($topic['topic_name'], 'UTF-8') > LONG_TOPIC_NAME ? ' pc-topic-name-long' : '' ?>"><?= e($topic['topic_name']) ?></h3>
                         <span class="pc-band"><span class="pc-band-chip" aria-hidden="true"></span><span class="pc-band-word"></span></span>
                         <span class="pc-topic-score pc-num" aria-hidden="true">…</span>
                     </div>

@@ -68,8 +68,9 @@ require __DIR__ . '/includes/header.php';
     <div class="pc-width-student">
         <h1 class="pc-fs-2 mb-4 text-break"><?= e($lecture['title']) ?></h1>
         <div class="alert alert-secondary" role="status" id="pc-ended" hidden>This session has ended. Thanks for taking part.</div>
+        <div id="pc-topics">
         <h2 class="visually-hidden">Topics</h2>
-        <ol class="list-unstyled mb-0" id="pc-topics">
+        <ol class="list-unstyled mb-0">
 <?php foreach ($topics as $topic): ?>
 <?php $topicId = $topic['id']; $mine = $myVotes[$topicId] ?? null; ?>
             <li class="card mb-3">
@@ -85,6 +86,7 @@ require __DIR__ . '/includes/header.php';
             </li>
 <?php endforeach; ?>
         </ol>
+        </div>
     </div>
 </div>
 <?php

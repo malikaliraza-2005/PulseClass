@@ -397,7 +397,7 @@ lg+ / projector (≥ 992 px)                                    html.pc-live sca
        col-lg-8                                               col-lg-4
 ```
 
-- **Height budget (Phase 4, UI-4-1).** Six topic rows plus the header must fit a 1366×768 projector with the join info showing (measured: the sixth row ends at 749 px). Rows use `.375rem` padding and `.2rem` gaps. Add a row and you must re-check the budget (§14).
+- **Height budget (Phase 4, UI-4-1).** Six topic rows plus the header must fit a 1366×768 projector with the join info showing. Measured: with topic names up to 40 characters the sixth row ends at 722 px, and with one 64-character name at 744 px. Names over 40 characters use step 1 instead of step 2 from `lg`, and are never truncated. Six names near the 100-character maximum do not fit at 1366×768 (they fit at 1920×1080). The "Waiting for votes" note sits in the title row, so it takes no height. Rows use `.3rem` padding and `.15rem` gaps. Anything that adds height to the live page must re-check this budget (§14).
 - **Row anatomy:**
   - Line 1: the topic name (step 2 from `lg`) on the left, then the band label (§7.8: chip plus word, step 1, 600), then the score numeral (step 3 from `lg`, 700, tabular, right-aligned, at least `3ch`). Below `md` the band label drops under the name.
   - Line 2: the Bootstrap `progress` bar, 20 px tall on `lg` (a thick marker stroke), always the full row width, so equal scores draw equal bars (UI-4-2).

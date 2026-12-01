@@ -141,3 +141,76 @@ The three Mediums are small and local:
 - UI-4-4: one scoped `@media (hover: none)` rule.
 
 The Lows are independent. UI-4-5 (the chip) is best settled before Phase 6 reuses the band label in the summary.
+
+---
+
+## 8. Round 2 re-verification
+
+Date: 2026-12-01 · Commit: `9ceb62f` ("Phase 4 review round 1 fixes") · Method: `r2.mjs`, run in three sections (`live`, `student`, `fit`), on ports 9391 and up. It reuses `lib.mjs`, which now has a 25 s timeout on every CDP call. A first run of all sections at once hung after the pending screenshot (a harness stall; it did not happen again) and was killed. Its lecture 44 was deleted by hand.
+- **Data:** every write went to temporary lectures created through `create.php` as demo: 46 (4 topics) and two 6-topic lectures (short and long names). All were deleted afterwards. At the end there are 0 leftover lectures, 0 orphan topics and 0 `feedbeef` rows. **Lecture 1 was not touched** (still `active`, `ended_at` NULL).
+- **Evidence:** `report-r2-live.json`, `report-r2-student.json`, `report-r2-fit.json` and `out\r2-*.png` in the same scratch folder. I opened and looked at `r2-six-short-1366.png`, `r2-six-long-1366.png`, `r2-live-bands-1366.png`, `r2-live-360.png`, `r2-live-ended-1366.png`, `r2-st-pending-360.png` and `r2-st-notjoined-360.png`.
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| UI-4-1 | **Fixed for short names; still fails with long names. The rest is re-rated Medium** (see the note below the table) | **Short names** (13–31 characters), over 192.168.1.9 with no localhost alert: rows are 105 px at 1366 (113 px at 1920), and the map starts at 122 px (134 px). The **sixth row ends at 749 of 768 px at 1366 × 768 and at 808 of 1080 px at 1920 × 1080**, the same with the join info shown or hidden: 6/6 rows visible. That confirms the coordinator's numbers. **Long names** (95–100 characters, the maximum; one is a URL) at 1366 × 768: each name wraps to **3 lines** in the name column, which is about 580 px once the band and score take their share. Rows grow to 171 px, the 2-line title pushes the map to 188 px, and only **3 of 6** rows are visible (the last ends at 1213 px). Hiding the join info changes nothing. At 1920 × 1080, long names wrap to 2 lines and all 6 rows fit (1056 of 1080 px). (`fit.short-*`, `fit.long-*`; `r2-six-short-1366.png`, `r2-six-long-1366.png`) |
+| UI-4-2 | **Fixed** | Every track has the same width: 830 px at 1366, 1192 px at 1920, 704 px at 768, 296 px at 360. "No votes yet" is a full-width graphite bar (830/830). Scores and fills match (85 % → 705 px, 32 % → 266 px). See UI-4-14 for the strip. (`bands.rows[*].track`, `widths.*.fit.tracks`) |
+| UI-4-3 | **Fixed** | While pending, the group has `aria-busy="true"`, and each button has `aria-disabled="true"`, `pointer-events: none` and opacity .65, but not `disabled`. Focus **stays on the focused button** through the request and after it ("✓ Lost", with a 3 px ring), and the next Tab goes on to the next topic. Extra presses while pending (Enter, Space and a click) send **1 request** in total. After a 410, focus moves to the ended note (`tabindex="-1"`, with a visible ring). (`st.pendingActive`, `st.afterActive`, `st.requests = 1`, `st.ended.note`) |
+| UI-4-4 | **Fixed** | A real touch tap while offline: the button is still `:hover`, but its background stays transparent and `aria-pressed="false"`, so it does not look selected. A successful touch tap fills the pressed button as usual ("✓ Lost"). (`st.touch`, `st.touchOk`) |
+| UI-4-5 | **Fixed** | Every row has a 10 × 10 chip in the band colour (`aria-hidden`; hidden while pending), followed by the word in ink at weight 600. (`rows[*].chip`) |
+| UI-4-6 | **Fixed** (see UI-4-14) | "No votes yet" rows read "0 votes" and are the same height as rows with votes (105 vs 104 px at 1366, 86 vs 85 px at 768). The heights at `DOMContentLoaded` equal the final heights (pending rows hold `&nbsp;`). The first vote no longer changes a row's height. (`empty.dclH`, `firstLoad.h`, `afterFirstVote.rows`) |
+| UI-4-7 | **Partly fixed** (the counts stay at step 0, as the coordinator decided) | The band word is now step 1, weight 600: 22.7 px at 1366, about 4.6 arcminutes at 3 m, close to the 20/20 limit of 5 (§6 method). The counts and status are still 18.2 px (3.7 arcminutes). **Trade-off:** the score dropped to step 3 (35.5 px at 1366; 39 px at 1920). That is about 7.4 arcminutes at 3 m, still readable, but smaller than the topic name's visual weight in places. |
+| UI-4-8 | **Fixed** | The toast reads "Your session expired. Reopen the join link. **Rejoin**". The link is marker blue and goes to `join.php?code=…`; following it rejoins (4 vote groups shown). It is built with `createElement`. (`st.notJoined`, `st.rejoin`; `r2-st-notjoined-360.png`) |
+| UI-4-9 | **Fixed** | Ended while open: the screen-reader text is "Lecture ended", attention rows stop breathing (no animation, no tint), the join panel is hidden, polling stops (2 → 2 requests over 5 s), and the banner is shown. No horizontal scroll. (`ended`, `endedAnim`, `endedPolls`; `r2-live-ended-1366.png`) |
+| UI-4-10 | **Fixed** (see UI-4-15) | The wordmark's left edge equals the title's at every width: 16 px at 360 and 768, 27 px at 1366, 30 px at 1920. (`widths.*.fit.navLeft/h1Left`) |
+| UI-4-11 | **Fixed** | After a 410 the topic list is removed. Only the title and the note remain, with no empty cards and no toast. One nit: the visually hidden "Topics" `h2` stays, with nothing under it. |
+| UI-4-12 | **Deferred** to Phase 7 | Per the coordinator. |
+
+**On UI-4-1.** The budget has only **19 px of slack** at 1366 × 768. A wrapped name adds a line of about 34 px, so **a single topic name long enough to wrap pushes the sixth row off the screen**, and six wrapped names leave only 3 rows visible. At 1366 the name column holds roughly 40 characters beside "Needs attention", and FR-1.4 allows topic names of up to 100. The core case now works: 6 topics with names of normal length fit with the join info shown. I have re-rated the remaining issue **Medium**. Options, for the Designer:
+- step 1 for wrapped or long names at `lg`;
+- drop the band word under the name when the name wraps;
+- state in §6.3 that the six-row budget assumes names of up to about 40 characters, and warn on `create.php` above that length.
+
+Whichever is chosen, §14 needs a "6 topics, long names, 1366 × 768" check.
+
+### New in round 2
+
+| ID | Severity | Finding | Evidence | Suggested fix | Owner |
+| --- | --- | --- | --- | --- | --- |
+| UI-4-13 | Low (in Bootstrap since round 1; first noticed now) | **A keyboard-focused vote button looks pressed.** Bootstrap 5.3 paints `.btn:focus-visible` with the hover background, so an **unpressed** outline vote button reached by keyboard is solid-filled with white text. It differs from a saved vote only by the ring and the missing "✓". While a keyboard vote is pending, the button looks filled before the server has saved anything (§9.1). This is the keyboard twin of UI-4-4. | `st.pending` (`lost pressed=false bg=rgb(194, 49, 43)`, with the focus ring); `r2-st-pending-360.png` | Keep the outline look on focus for unpressed buttons, scoped to the student component: `.pc-vote-group .btn:not(.active):focus-visible { background-color: transparent; color: var(--bs-btn-color); }`. The 3 px ring still shows focus. | Frontend (`style.css`) |
+| UI-4-14 | Low | **The breakdown strip's length now depends on the counts text.** The strip and the counts share a line from `md`, with the counts sized to their content. The strip is **514 px** ("22 got it, 7 confused, 1 lost (30 votes)"), 503, 530 and **753 px** ("0 votes") long at 1366, so the strips don't line up and their proportions are drawn at different scales. It also shrinks when a topic's counts change: the first vote recorded a layout shift of 0.058 on the list. | `bands.rows[*].strip`; `afterFirstVote.ls`; `r2-live-bands-1366.png` | Give the counts a fixed slot (for example `min-width` for the longest realistic text, about 26ch, right-aligned), so every strip has the same length. Or put the counts on their own line again below `xl` if the budget allows. | Frontend (`style.css`) |
+| UI-4-15 | Low (regression from UI-4-10) | **At 360 the live page's header now wraps to two lines.** `container-fluid px-3` has 8 px less room than `container-xxl` had, so "PulseClass · Demo Instructor · Log out" no longer fits on one line. The header grows from about 60 to 112 px, and the map starts lower on a phone. | `r2-live-360.png` vs round 1 `live-360.png` | Use the default 12 px gutter below `lg` for the header (`container-fluid px-lg-4`), or let the name truncate first. | Frontend (`live.php`) |
+
+### Regression pass
+
+- **Motion:**
+  - On first load with data, no `transitionrun` fires. On an update, the bar runs `width 0.6s` and `background-color 0.3s` (sampled mid-way at 69.6 % → 92 %), and the strip `width 0.6s`.
+  - Attention rows breathe over 2400 ms (tint .05 → .14 → .05).
+  - With reduced motion, no transitions run, and attention rows show a static `.10` tint and no animation.
+- **Status:**
+  - The line reads "Updated hh:mm:ss".
+  - Offline: "Reconnecting…" in red, weight 600, with screen-reader text "Reconnecting…" and **one** toast over 3 failed polls.
+  - Back online: "Updated", "Connected" and "Reconnected".
+  - Vote to map took 501 ms.
+- **Focus:**
+  - It stays on Hide join info across polls.
+  - Live Tab order: skip link, wordmark, Log out, join toggle, each with one 3 px outline.
+  - Student Shift+Tab probe: no ring under the sticky bar (closest: ring top 59 px, bar bottom 41 px).
+- **Rows:**
+  - Names are step 2 at `lg`, step 1 below.
+  - The score is step 3 at `lg`, `tabular-nums`, with equal right edges.
+  - Bars are 20 px tall at `lg` and 16 px below.
+  - Row `aria-label` and `aria-valuenow` / `aria-valuetext` are as in round 1; `aria-valuenow` is removed for "No votes yet".
+- **Contrast:** no new colours. The chips use the band tokens, and the band word is ink at 600. The Rejoin link is `#1E4FB5` on white, 7.4 : 1. While pending, the faded buttons are inactive controls (`aria-disabled`), so they are exempt.
+- **Layout:**
+  - Votes are stacked at 360 and 575 and in a group from 576, all 48 px tall.
+  - **No horizontal scroll** on `join.php` (360, 575, 576, ended) or `live.php` (360, 768, 1366, 1920, and with 6 long names at 360, 1366 and 1920; a long unbroken URL name wraps).
+- **Console:** no console messages or exceptions. The only `Log` and network entries are Chrome's lines for the deliberate offline, 403 and 410 tests (`report-r2-fit.json`: `problems: []`).
+
+**Round 2 counts:**
+- **Fixed:** UI-4-2, -3, -4, -5, -6, -8, -9, -10 and -11.
+- **Partly fixed:** UI-4-1 (long names remain; re-rated **Medium**) and UI-4-7 (the counts stay at step 0, as decided).
+- **Deferred:** UI-4-12.
+- **New:** UI-4-13, UI-4-14 and UI-4-15, all Low.
+- **Open: Critical 0, High 0, Medium 1 (UI-4-1 with long names), Low 4 (UI-4-7 remainder, -13, -14, -15).**
+
+The High is closed for the normal case, so the UI review no longer blocks Gate 4 on severity. The long-name case needs a Designer decision, or the owner's acceptance with a `deferred.md` entry, before the owner's §11 check.

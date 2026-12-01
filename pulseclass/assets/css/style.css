@@ -289,10 +289,10 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
    counts line, with tight spacing. The counts line always has text, so rows never jump. */
 .pc-topic-row {
   display: grid;
-  row-gap: .2rem;
+  row-gap: .15rem;
   border-bottom: 1px solid var(--pc-rule);
   border-left: 6px solid var(--pc-none);
-  padding: .375rem .75rem;
+  padding: .3rem .75rem;
 }
 .pc-topic-row:last-child { border-bottom: 0; }
 /* Line 1: name | band | score. Below md the band drops under the name. */
@@ -332,15 +332,16 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
 /* The bar always spans the full row width, so equal scores draw equal bars (UI-4-2) */
 .pc-topic-bar { --bs-progress-height: 16px; }
 .pc-counts { line-height: 1.3; }
-/* Line 3: the breakdown strip, then the counts in words; side by side from md (the budget) */
+/* Line 3: the breakdown strip, then the counts in words; side by side from md (the budget).
+   The counts sit in a fixed slot, so the strip keeps its length as the numbers change (UI-4-14). */
 .pc-topic-foot { display: grid; row-gap: .25rem; }
 @media (min-width: 768px) {
   .pc-topic-foot {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 21em;
     column-gap: 1rem;
     align-items: center;
   }
-  .pc-counts { white-space: nowrap; }
+  .pc-counts { white-space: nowrap; text-align: right; }
   .pc-topic-head {
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas: "name band score";
@@ -392,6 +393,7 @@ html.pc-lecture-ended .pc-topic-row[data-band="attention"] { animation: none; } 
 }
 @media (min-width: 992px) {
   .pc-topic-name  { font-size: var(--pc-fs-2); }
+  .pc-topic-name.pc-topic-name-long { font-size: var(--pc-fs-1); line-height: 1.15; }   /* UI-4-1: long names, one step down */
   .pc-topic-score { font-size: var(--pc-fs-3); }   /* step 3, not 4: the six-row budget (UI-4-1) */
   .pc-topic-bar   { --bs-progress-height: 20px; }
 }
@@ -436,6 +438,13 @@ html:has(.pc-student-bar) { scroll-padding-top: 4rem; }
 .pc-vote-group.pc-pending .btn { opacity: .65; pointer-events: none; }
 /* Touch screens keep :hover after a tap, so a failed vote would look selected (UI-4-4):
    on those screens an unpressed button keeps its outline look when hovered. */
+/* Bootstrap fills a keyboard-focused button with its hover colours, so an unpressed vote
+   button would look selected (UI-4-13): it keeps its outline look; the focus ring shows focus. */
+.pc-vote-group .btn:not(.active):focus-visible {
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-hover-color: var(--bs-btn-color);
+  --bs-btn-hover-border-color: var(--bs-btn-border-color);
+}
 @media (hover: none) {
   .pc-vote-group .btn:not(.active) {
     --bs-btn-hover-bg: transparent;
