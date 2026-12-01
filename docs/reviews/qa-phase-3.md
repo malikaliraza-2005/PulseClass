@@ -91,3 +91,7 @@ Date: 2026-12-01 · Tester: QA Tester agent · Branch: `phase-3/create-and-join`
 - **Lectures:** QA created 4: ids 7 and 8 (run 1), and 24 and 25 (run 2), all titled "QA3 Browser lecture A/B". All 4 were deleted with their topics. A temporary instructor `qa3.other@example.test` with lecture `QA3XYZ` (#7) was created in SQL and deleted straight away.
 - **Final state:** lecture 1 (`K7QM3X`) is `active` with `ended_at` NULL and its 3 topics; the only instructor is the demo account. (The other reviewers' accounts had already been removed by their owners.)
 - **Files:** no files were added to `pulseclass/`. The scratch evidence is in the session scratchpad `qa3/` folder: the scripts `qa3_flow.mjs` and `qa3_extra.mjs`, the CDP reports `run2/report.json`, 18 screenshots, the decoded `extra/qr-local.png` and `extra/qr-lan.png`, `join_source.html` and the curl output.
+
+## Owner result: TC-03 step 3 (2026-12-01)
+
+**Pass.** The owner scanned the live page's QR code with a real phone on the same Wi-Fi (`192.168.1.9`), and it joined the lecture. The phone model and browser were not given.

@@ -58,6 +58,6 @@
 
 ## Gate 3 (exit criteria)
 - [ ] TC-02, TC-03 and TC-04 (steps 1–2) pass.
-- [ ] A real phone on the LAN joins by scanning the QR code.
+- [x] A real phone on the LAN joins by scanning the QR code (the owner ran it on 2026-12-01 and reported a pass).
 - [ ] View-source of `join.php` shows no voter token.
 - [ ] No open Critical or High findings. Docs synced, and the owner approves.
