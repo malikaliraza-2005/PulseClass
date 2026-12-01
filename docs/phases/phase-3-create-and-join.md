@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Not started |
+| **Status** | **Analysis**: waiting on owner confirmation before code is written |
 | **Slices** | S2, S3 |
 | **Goal** | An instructor creates a lecture and projects its PIN, URL and QR code; a phone joins by PIN or QR and sees the topics |
 | **Requirements** | FR-1.3 (table), FR-1.4, FR-1.5, FR-1.6, FR-2.1, FR-2.2, CSS-4 (layout), CSS-6, SEO-2, SEO-6, SEO-7, SEO-8 |

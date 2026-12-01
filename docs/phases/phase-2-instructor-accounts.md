@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D7 below). Branch: `phase-2/instructor-accounts`. |
+| **Status** | **Done** (2026-12-01). Gate 2 passed and the owner approved it. Branch: `phase-2/instructor-accounts`. |
 | **Slices** | S1 |
 | **Goal** | An instructor can register, log in, see their (empty) dashboard and log out securely |
 | **Requirements** | FR-1.1, FR-1.2, FR-1.3 (empty state), SEC-3, SEC-4, SEC-5, SEO-3 |
@@ -59,7 +59,7 @@
 - [x] TC-01 passes, except the API 401 step, which is verified in Phase 4 (QA in headless Chrome and curl; [qa-phase-2.md](../reviews/qa-phase-2.md)).
 - [x] Logged-out access to any instructor page redirects to login.
 - [x] No open Critical or High findings (no Medium either). Docs synced.
-- [ ] The owner approves.
+- [x] The owner approved (2026-12-01).
 
 ## Review rounds (2026-12-01)
 
@@ -71,4 +71,4 @@
 
 Reports: [security](../reviews/security-phase-2.md), [code](../reviews/code-phase-2.md), [UI](../reviews/ui-phase-2.md), [QA](../reviews/qa-phase-2.md).
 
-Lead default during review, waiting on the owner's approval at Gate 2: the anonymity footer is shown on student pages only (UI-2-4).
+Approved by the owner at Gate 2: the anonymity footer is shown on student pages only (UI-2-4).
