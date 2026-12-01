@@ -16,7 +16,7 @@ $error = (is_string($errorKey) && isset($errorMessages[$errorKey])) ? $errorMess
 $description = "Tell your instructor which topics you're lost on, anonymously and in real time. Enter your lecture code to join.";
 
 $rootPath = '';
-$pageTitle = 'Join a lecture';
+$pageTitle = 'Join a lecture: anonymous feedback';   // SEO-3-4: says what the page is for
 $meta = [
     'title'       => $pageTitle,
     'description' => $description,
@@ -45,6 +45,12 @@ $meta = [
         ],
     ],
 ];
+// SEO-3-1: the JSON-LD names the app's address and image only when there is a public one.
+$publicUrl = rtrim((string) APP_PUBLIC_URL, '/');
+if ($publicUrl !== '') {
+    $meta['jsonld']['url'] = $publicUrl . '/';
+    $meta['jsonld']['image'] = $publicUrl . '/assets/img/og-image.png';
+}
 $pageScripts = ['forms.js'];
 $preloadPinFont = true;
 

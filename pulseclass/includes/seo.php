@@ -64,6 +64,7 @@ function seo_head(array $meta, string $rootPath): void
         }
         echo '<meta property="og:type" content="', e($ogType), "\">\n";
         echo '<meta property="og:site_name" content="', e(SEO_SITE_NAME), "\">\n";
+        echo '<meta property="og:locale" content="en_US">', "\n";
 
         $hasImage = false;
         $image = trim((string) ($og['image'] ?? ''));
@@ -72,6 +73,14 @@ function seo_head(array $meta, string $rootPath): void
                 ? $image
                 : $public . '/' . ltrim($image, '/');
             echo '<meta property="og:image" content="', e($imageUrl), "\">\n";
+            // Size and type let platforms lay out the card before fetching it (SEO-3-5)
+            $imageFile = dirname(__DIR__) . '/' . ltrim($image, '/');
+            $imageInfo = (preg_match('#^https?://#i', $image) !== 1 && is_file($imageFile)) ? @getimagesize($imageFile) : false;
+            if (is_array($imageInfo)) {
+                echo '<meta property="og:image:width" content="', (int) $imageInfo[0], "\">\n";
+                echo '<meta property="og:image:height" content="', (int) $imageInfo[1], "\">\n";
+                echo '<meta property="og:image:type" content="', e((string) $imageInfo['mime']), "\">\n";
+            }
             $imageAlt = trim((string) ($og['image_alt'] ?? ''));
             if ($imageAlt !== '') {
                 echo '<meta property="og:image:alt" content="', e($imageAlt), "\">\n";
