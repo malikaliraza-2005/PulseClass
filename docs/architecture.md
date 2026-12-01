@@ -62,17 +62,18 @@ pulseclass/
 │   │                          # login_instructor(), logout_instructor(),
 │   │                          # csrf_field(), csrf_check(), error_page(), forbidden_page(), require_owner(),
 │   │                          # issue_voter_token() (join.php only), voter_token($lectureId),
-│   │                          # require_active_lecture()
+│   │                          # require_joined() (API: 403 NOT_JOINED), require_active_lecture() (API: 410)
 │   ├── functions.php          # e(), json_ok(), json_error() (both via json_send()), read_json_body(),
 │   │                          # require_method(), asset_version(), redirect(), discard_output(), is_post(),
 │   │                          # post_string(), clean_text(), normalize_email(),
 │   │                          # generate_code(), request_host(), is_localhost_request(), join_url(),
-│   │                          # compute_score(), band_for(), overall_score()
+│   │                          # positive_int(), VOTE_LEVELS, compute_score(), band_for(), overall_score()
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
 │   │                          # the instructor navbar (name + Log out form) when $instructor is set
-│   ├── lectures.php           # lecture_id_param(), lecture_topics(), collation_duplicates()
+│   ├── lectures.php           # lecture_id_param(), lecture_topics(), collation_duplicates(), find_lecture(),
+│   │                          # topic_stats(), active_voters(), voter_votes(), lecture_questions()
 │   └── footer.php             # Anonymity note (student pages), toast container, Bootstrap bundle,
 │                              # vendor scripts, api.js, page scripts
 ├── instructor/

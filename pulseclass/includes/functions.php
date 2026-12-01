@@ -282,3 +282,59 @@ function is_duplicate_key(PDOException $ex): bool
 {
     return $ex->getCode() === '23000' && (int) ($ex->errorInfo[1] ?? 0) === 1062;
 }
+
+/**
+ * The three vote levels and their weights (requirements.md FR-3.1, the single source).
+ * Keys are the stored understanding_level values.
+ */
+const VOTE_LEVELS = ['understood' => 100, 'confused' => 50, 'lost' => 0];
+
+/**
+ * A topic's score from its vote counts (requirements.md §3.1; ADR-0005):
+ * null when there are no votes, otherwise round((100U + 50C + 0L) / N), halves up.
+ */
+function compute_score(int $understood, int $confused, int $lost): ?int
+{
+    $total = $understood + $confused + $lost;
+    if ($total === 0) {
+        return null;
+    }
+    $points = VOTE_LEVELS['understood'] * $understood
+        + VOTE_LEVELS['confused'] * $confused
+        + VOTE_LEVELS['lost'] * $lost;
+    return (int) round($points / $total);
+}
+
+/**
+ * The band for a rounded score (requirements.md §3.2): good 80–100, watch 60–79,
+ * attention 0–59, none for null (no votes).
+ */
+function band_for(?int $score): string
+{
+    if ($score === null) {
+        return 'none';
+    }
+    if ($score >= 80) {
+        return 'good';
+    }
+    if ($score >= 60) {
+        return 'watch';
+    }
+    return 'attention';
+}
+
+/**
+ * A positive integer ID from decoded JSON or a query string: an int, or a string of
+ * digits only. Anything else (0, negatives, floats, "12abc", arrays, null) gives 0.
+ */
+function positive_int(mixed $value): int
+{
+    if (is_int($value)) {
+        return $value > 0 ? $value : 0;
+    }
+    if (is_string($value) && preg_match('/\A[1-9][0-9]{0,9}\z/', $value) === 1 && (int) $value <= PHP_INT_MAX) {
+        return (int) $value;
+    }
+    return 0;
+}
+

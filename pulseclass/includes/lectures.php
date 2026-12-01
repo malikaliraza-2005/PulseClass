@@ -1,6 +1,6 @@
 <?php
 /**
- * Lecture data helpers shared by pages and (from Phase 4) API files.
+ * Lecture data helpers shared by pages and API files.
  * Prepared statements only (SEC-1). No output, no $_SESSION.
  */
 
@@ -53,3 +53,128 @@ function collation_duplicates(PDO $pdo, array $names): array
     }
     return $found;
 }
+
+/**
+ * A lecture row (id, instructor_id, title, lecture_code, status, created_at, ended_at),
+ * or null when it does not exist.
+ */
+function find_lecture(PDO $pdo, int $lectureId): ?array
+{
+    if ($lectureId < 1) {
+        return null;
+    }
+    $stmt = $pdo->prepare(
+        'SELECT id, instructor_id, title, lecture_code, status, created_at, ended_at
+           FROM lectures WHERE id = ?'
+    );
+    $stmt->execute([$lectureId]);
+    $row = $stmt->fetch();
+    return $row === false ? null : $row;
+}
+
+/**
+ * Every topic of the lecture with its counts, score and band, in entry order
+ * (database.md §6.1 plus compute_score() and band_for(); api.md §2.5 shape).
+ */
+function topic_stats(PDO $pdo, int $lectureId): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT t.id AS topic_id, t.topic_name,
+                COALESCE(SUM(f.understanding_level = 'understood'), 0) AS understood,
+                COALESCE(SUM(f.understanding_level = 'confused'),   0) AS confused,
+                COALESCE(SUM(f.understanding_level = 'lost'),       0) AS lost,
+                COUNT(f.id) AS total_votes
+           FROM topics t
+           LEFT JOIN feedback f ON f.topic_id = t.id
+          WHERE t.lecture_id = ?
+          GROUP BY t.id, t.topic_name
+          ORDER BY t.id"
+    );
+    $stmt->execute([$lectureId]);
+
+    $topics = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $understood = (int) $row['understood'];
+        $confused = (int) $row['confused'];
+        $lost = (int) $row['lost'];
+        $score = compute_score($understood, $confused, $lost);
+        $topics[] = [
+            'topic_id'    => (int) $row['topic_id'],
+            'topic_name'  => (string) $row['topic_name'],
+            'total_votes' => (int) $row['total_votes'],
+            'score'       => $score,
+            'band'        => band_for($score),
+            'breakdown'   => ['understood' => $understood, 'confused' => $confused, 'lost' => $lost],
+        ];
+    }
+    return $topics;
+}
+
+/**
+ * Distinct voters with at least one vote in the lecture (database.md §6.2; FR-5.4).
+ */
+function active_voters(PDO $pdo, int $lectureId): int
+{
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(DISTINCT f.voter_token)
+           FROM feedback f
+           JOIN topics t ON t.id = f.topic_id
+          WHERE t.lecture_id = ?'
+    );
+    $stmt->execute([$lectureId]);
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * This voter's own levels in the lecture as [topic_id => understanding_level]
+ * (Phase 4 D2: join.php restores the pressed buttons from the server).
+ */
+function voter_votes(PDO $pdo, int $lectureId, string $voterToken): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT f.topic_id, f.understanding_level
+           FROM feedback f
+           JOIN topics t ON t.id = f.topic_id
+          WHERE t.lecture_id = ? AND f.voter_token = ?'
+    );
+    $stmt->execute([$lectureId, $voterToken]);
+
+    $votes = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $votes[(int) $row['topic_id']] = (string) $row['understanding_level'];
+    }
+    return $votes;
+}
+
+/**
+ * Questions of one status for the instructor (database.md §6.7 open, §6.8 answered).
+ * Hidden questions are never returned.
+ */
+function lecture_questions(PDO $pdo, int $lectureId, string $status): array
+{
+    $sql = $status === 'answered'
+        ? "SELECT id AS question_id, question_text, upvotes, created_at
+             FROM questions
+            WHERE lecture_id = ? AND status = 'answered'
+            ORDER BY upvotes DESC, id DESC
+            LIMIT 50"
+        : "SELECT id AS question_id, question_text, upvotes, created_at
+             FROM questions
+            WHERE lecture_id = ? AND status = 'open'
+            ORDER BY upvotes DESC, created_at ASC, id ASC
+            LIMIT 50";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([$lectureId]);
+
+    $questions = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $questions[] = [
+            'question_id'   => (int) $row['question_id'],
+            'question_text' => (string) $row['question_text'],
+            'upvotes'       => (int) $row['upvotes'],
+            'created_at'    => (string) $row['created_at'],
+        ];
+    }
+    return $questions;
+}
+

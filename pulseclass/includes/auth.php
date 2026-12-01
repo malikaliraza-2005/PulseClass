@@ -6,7 +6,7 @@
  * API files (IS_API) get a JSON error. The only $_SESSION keys used here are
  * instructor_id and csrf (database.md §4).
  *
- * require_active_lecture() and the API NOT_JOINED guard are added in Phase 4.
+ * Student API guards: require_joined() and require_active_lecture().
  */
 
 /**
@@ -244,3 +244,28 @@ function voter_token(int $lectureId): ?string
     $token = $_SESSION['voter_tokens'][$lectureId] ?? null;
     return (is_string($token) && preg_match(VOTER_TOKEN_PATTERN, $token) === 1) ? $token : null;
 }
+
+/**
+ * Student endpoints: this browser's voter token for the lecture, or 403 NOT_JOINED
+ * (FR-2.2 AC5; TC-15). The token is read from the session only, never from the request.
+ */
+function require_joined(int $lectureId): string
+{
+    $token = voter_token($lectureId);
+    if ($token === null) {
+        json_error(403, 'NOT_JOINED', 'Your session expired. Reopen the join link.');
+    }
+    return $token;
+}
+
+/**
+ * Student writes: 410 LECTURE_ENDED unless the lecture is active (FR-3.4 AC2; TC-14).
+ * $lecture is a row with a 'status' key.
+ */
+function require_active_lecture(array $lecture): void
+{
+    if (($lecture['status'] ?? '') !== 'active') {
+        json_error(410, 'LECTURE_ENDED', 'This session has ended.');
+    }
+}
+

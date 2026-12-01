@@ -1,10 +1,10 @@
 <?php
 /**
  * Live page (FR-1.6; design.md §6.3). Owner only (SEC-2).
- * Phase 3 builds the join panel (PIN, URL, QR, localhost warning, Hide join info)
- * and the topic rows in their "No votes yet" state. Phase 4 adds polling and the
- * Confusion Map numbers; the questions panel, status line and End lecture follow
- * in Phases 4–6 (Phase 3 D3).
+ * The join panel (PIN, URL, QR, localhost warning, Hide join info) and the Confusion Map:
+ * topic rows rendered in a neutral state, then filled by live.js from get_live_stats
+ * every 2.5 s (FR-5.1; Phase 4 D1). The status line and "Voters: N" sit by the title
+ * (Phase 4 D4). The questions panel arrives in Phase 5 and End lecture in Phase 6.
  */
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -30,7 +30,13 @@ $meta = ['title' => 'Live: ' . mb_strimwidth((string) $lecture['title'], 0, 40, 
 $htmlClass = 'pc-live';
 $vendorScripts = ['qrcode.min.js'];
 $pageScripts = ['live.js'];
-$bodyData = ['lecture-id' => $lecture['id']];
+// The poll interval (Phase 4 D1) and the summary path are read by live.js, never hard-coded there.
+const LIVE_POLL_MS = 2500;
+$bodyData = [
+    'lecture-id'  => $lecture['id'],
+    'poll-ms'     => LIVE_POLL_MS,
+    'summary-url' => 'summary.php?lecture_id=' . $lecture['id'],
+];
 $preloadPinFont = true;
 $showAnonymityNote = false;
 
@@ -38,7 +44,15 @@ $showAnonymityNote = false;
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="container-fluid px-3 px-lg-4 py-4">
-    <h1 class="mb-3 text-break"><?= e($lecture['title']) ?></h1>
+    <div class="d-flex flex-wrap align-items-baseline column-gap-4 row-gap-1 mb-3">
+        <h1 class="mb-0 me-auto text-break"><?= e($lecture['title']) ?></h1>
+        <p class="mb-0 pc-num" id="pc-voters">Voters: <span id="pc-voters-count">–</span></p>
+        <p class="mb-0 pc-status" role="status" id="pc-status">
+            <span class="visually-hidden" id="pc-status-sr"></span>
+            <span aria-hidden="true" class="pc-num" id="pc-status-text">Connecting…</span>
+        </p>
+    </div>
+    <div class="alert alert-secondary" role="status" id="pc-ended" hidden>Lecture ended. <a class="alert-link" href="summary.php?lecture_id=<?= e((string) $lecture['id']) ?>">View summary</a></div>
 
 <?php if ($showLocalhostWarning): ?>
     <div class="alert alert-warning" role="alert">Phones can't reach localhost. Open this page using your laptop's network address, for example http://192.168.1.20/pulseclass/.</div>
@@ -65,19 +79,27 @@ require __DIR__ . '/../includes/header.php';
 
         <div class="col-lg-8 order-lg-1">
             <h2 class="visually-hidden">Topics</h2>
+            <p class="text-body-secondary mb-2" id="pc-empty-note" hidden>Waiting for votes. Share the join code.</p>
             <ol class="list-unstyled mb-0 pc-topic-list">
 <?php foreach ($topics as $topic): ?>
-                <li class="pc-topic-row" data-topic-id="<?= e((string) $topic['id']) ?>" data-band="none">
+                <li class="pc-topic-row" data-topic-id="<?= e((string) $topic['id']) ?>" data-band="pending">
                     <div class="d-flex align-items-baseline justify-content-between gap-3">
                         <h3 class="pc-topic-name mb-1"><?= e($topic['topic_name']) ?></h3>
-                        <span class="pc-topic-score pc-num" aria-hidden="true">–</span>
+                        <span class="pc-topic-score pc-num" aria-hidden="true">…</span>
                     </div>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="progress flex-grow-1 pc-topic-bar" role="img" aria-label="No votes yet">
-                            <div class="progress-bar pc-bar-none w-100"></div>
+                        <div class="progress flex-grow-1 pc-topic-bar" role="progressbar" aria-label="Score"
+                             aria-valuemin="0" aria-valuemax="100" aria-valuetext="Loading">
+                            <div class="progress-bar" style="width: 0%"></div>
                         </div>
-                        <span class="pc-band-word">No votes yet</span>
+                        <span class="pc-band-word"></span>
                     </div>
+                    <div class="progress-stacked pc-breakdown mt-2" aria-hidden="true">
+                        <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-understood"></div></div>
+                        <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-confused"></div></div>
+                        <div class="progress" style="width: 0%"><div class="progress-bar pc-seg-lost"></div></div>
+                    </div>
+                    <p class="pc-counts text-body-secondary mb-0 mt-1"></p>
                 </li>
 <?php endforeach; ?>
             </ol>

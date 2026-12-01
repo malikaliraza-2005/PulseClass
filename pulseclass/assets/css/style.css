@@ -305,8 +305,50 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
   line-height: 1;
 }
 .pc-topic-bar { --bs-progress-height: 16px; }
-.pc-bar-none { background-color: var(--pc-none); }
 .pc-band-word { flex: 0 0 auto; color: var(--pc-ink); }
+
+/* Band colours, keyed off data-band (set by live.js from the API's band, §3.2, §7.2).
+   "pending" is the neutral state before the first poll: an empty track. */
+.pc-topic-row { --pc-band-color: var(--pc-none); }
+.pc-topic-row[data-band="good"]      { --pc-band-color: var(--pc-good); }
+.pc-topic-row[data-band="watch"]     { --pc-band-color: var(--pc-watch); }
+.pc-topic-row[data-band="attention"] { --pc-band-color: var(--pc-attention); }
+.pc-topic-row[data-band="none"]      { --pc-band-color: var(--pc-none); }
+.pc-topic-row[data-band="pending"]   { --pc-band-color: var(--pc-track); }
+.pc-topic-row { border-left-color: var(--pc-band-color); }
+.pc-topic-bar .progress-bar { background-color: var(--pc-band-color); transition: none; }
+
+/* Breakdown strip (FR-5.3 AC5, §7.3): 6px, understood / confused / lost */
+.pc-breakdown { --bs-progress-height: 6px; }
+.pc-breakdown .progress { transition: none; }
+.pc-seg-understood { background-color: var(--pc-good); }
+.pc-seg-confused   { background-color: var(--pc-watch); }
+.pc-seg-lost       { background-color: var(--pc-attention); }
+.pc-counts { font-size: var(--pc-fs-0); }
+
+/* CSS-2: bars glide to each new value, after the first render only (nothing animates on load, §4.5) */
+html.pc-map-ready .pc-topic-bar .progress-bar {
+  transition: width 600ms cubic-bezier(.2, .7, .2, 1), background-color 300ms linear;
+}
+html.pc-map-ready .pc-breakdown .progress { transition: width 600ms cubic-bezier(.2, .7, .2, 1); }
+
+/* CSS-3: a "Needs attention" row breathes: only its background tint changes, no movement */
+@keyframes pc-breathe {
+  from { background-color: rgba(194, 49, 43, .05); }
+  50%  { background-color: rgba(194, 49, 43, .14); }
+  to   { background-color: rgba(194, 49, 43, .05); }
+}
+.pc-topic-row[data-band="attention"] { animation: pc-breathe 2.4s ease-in-out infinite; }
+
+/* Status line (§7.9) */
+.pc-status { color: var(--pc-ink-muted); }
+.pc-status.pc-status-lost { color: var(--pc-attention); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.pc-map-ready .pc-topic-bar .progress-bar,
+  html.pc-map-ready .pc-breakdown .progress { transition: none; }
+  .pc-topic-row[data-band="attention"] { animation: none; background-color: rgba(194, 49, 43, .10); }
+}
 @media (min-width: 992px) {
   .pc-topic-name  { font-size: var(--pc-fs-2); }
   .pc-topic-score { font-size: var(--pc-fs-4); }
@@ -326,6 +368,29 @@ html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 5vw, 6rem); }
    hides under it (UI-3-3). The lecture title is the page's h1, below, and scrolls away. */
 html:has(.pc-student-bar) { scroll-padding-top: 4rem; }
 .pc-student-topic { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
+
+/* Vote buttons (FR-3.1, CSS-4, §7.1): stacked full width below 576px, one btn-group from sm */
+.btn-group.pc-vote-group { flex-direction: column; gap: .5rem; }
+.btn-group.pc-vote-group > .btn.btn-lg {
+  min-height: 48px;
+  margin-left: 0;
+  border-radius: var(--bs-border-radius);
+}
+@media (min-width: 576px) {
+  .btn-group.pc-vote-group { flex-direction: row; gap: 0; }
+  .btn-group.pc-vote-group > .btn.btn-lg:not(:first-child) {
+    margin-left: calc(var(--bs-border-width) * -1);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .btn-group.pc-vote-group > .btn.btn-lg:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+/* The pressed button gains a visual "✓ " (the accessible name stays the label; aria-pressed says it) */
+.pc-vote-check { display: none; }
+.pc-vote-group .btn[aria-pressed="true"] .pc-vote-check { display: inline; }
 
 
 /* ----- Toasts (design.md §7.10). The container sits bottom right on every width
