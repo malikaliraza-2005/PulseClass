@@ -340,6 +340,34 @@ function compute_score(int $understood, int $confused, int $lost): ?int
 }
 
 /**
+ * The overall comprehension score of a lecture (requirements.md §3.3; FR-6.3 AC2):
+ * vote-weighted across all topics, so it is compute_score() of the summed counts, never the
+ * mean of the topic scores. null when nobody voted. $topics are topic_stats() rows.
+ */
+function overall_score(array $topics): ?int
+{
+    $sum = ['understood' => 0, 'confused' => 0, 'lost' => 0];
+    foreach ($topics as $topic) {
+        foreach ($sum as $level => $count) {
+            $sum[$level] = $count + (int) $topic['breakdown'][$level];
+        }
+    }
+    return compute_score($sum['understood'], $sum['confused'], $sum['lost']);
+}
+
+/**
+ * "Re-teach first" (FR-6.3 AC3): topics with at least one vote, lowest score first, then
+ * more lost votes, then entry order (topic_id); at most $limit. $topics are topic_stats() rows.
+ */
+function reteach_topics(array $topics, int $limit = 2): array
+{
+    $voted = array_values(array_filter($topics, static fn(array $t): bool => $t['total_votes'] > 0));
+    usort($voted, static fn(array $a, array $b): int =>
+        [$a['score'], -$a['breakdown']['lost'], $a['topic_id']] <=> [$b['score'], -$b['breakdown']['lost'], $b['topic_id']]);
+    return array_slice($voted, 0, $limit);
+}
+
+/**
  * The band for a rounded score (requirements.md §3.2): good 80–100, watch 60–79,
  * attention 0–59, none for null (no votes).
  */

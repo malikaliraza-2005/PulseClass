@@ -67,14 +67,17 @@ pulseclass/
 │   │                          # require_method(), asset_version(), redirect(), discard_output(), is_post(),
 │   │                          # post_string(), clean_text(), is_readable_text(), normalize_email(),
 │   │                          # generate_code(), request_host(), is_localhost_request(), join_url(),
-│   │                          # positive_int(), VOTE_LEVELS, compute_score(), band_for(), overall_score()
+│   │                          # positive_int(), VOTE_LEVELS, compute_score(), band_for(), overall_score(),
+│   │                          # reteach_topics()
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
 │   │                          # the instructor navbar (name + Log out form) when $instructor is set
 │   ├── lectures.php           # lecture_id_param(), lecture_topics(), collation_duplicates(), find_lecture(),
 │   │                          # topic_stats(), active_voters(), voter_votes(), lecture_questions(),
-│   │                          # voter_upvoted_ids(); LONG_TOPIC_NAME, QUESTION_MAX_CHARS, QUESTION_WARN_CHARS
+│   │                          # voter_upvoted_ids(), question_status_counts();
+│   │                          # LONG_TOPIC_NAME, QUESTION_MAX_CHARS, QUESTION_WARN_CHARS
+│   ├── end_modal.php          # The End-lecture modal (form to end.php), shared by live.php and dashboard.php
 │   └── footer.php             # Anonymity note (student pages), toast container, Bootstrap bundle,
 │                              # vendor scripts, api.js, page scripts
 ├── instructor/
@@ -95,7 +98,8 @@ pulseclass/
 │   │   ├── student.js         # Voting, questions, counter, upvotes, 5 s poll
 │   │   ├── live.js            # 2.5 s poll, Confusion Map rendering, moderation, QR
 │   │   ├── create.js          # Add/remove topic fields (3–6), duplicate-topic check
-│   │   └── dashboard.js       # Fills the end-lecture modal's hidden lecture_id
+│   │   ├── dashboard.js       # Fills the end-lecture modal's hidden lecture_id and name line; focus to Keep running
+│   │   └── summary.js         # The Print button (window.print())
 │   └── vendor/
 │       ├── bootstrap/css/bootstrap.min.css
 │       ├── bootstrap/js/bootstrap.bundle.min.js

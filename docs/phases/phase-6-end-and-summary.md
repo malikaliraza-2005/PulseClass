@@ -38,6 +38,10 @@
 | P6-5 | Reviews: Security (CSRF on end, IDOR on summary), Code (summary computation reuses `compute_score`), UI (print preview, modal focus) | Security, Code and UI Reviewers | ∥ B → P6-3 | `docs/reviews/*-phase-6.md` |
 | P6-6 | QA: TC-14, TC-16 (overall score **58**; lowest two are 0 then 32), TC-04 step 3 | QA Tester | ∥ B → P6-3 | `docs/reviews/qa-phase-6.md` |
 
+## Build notes (2026-12-01)
+- Built: `instructor/end.php` (POST, login, CSRF, owner, conditional update, redirect; GET goes to the dashboard, D7), `instructor/summary.php` (header line, interim alert, overall, Re-teach first, All topics, Unanswered questions with counts, print footer), `includes/end_modal.php`, `assets/js/dashboard.js`, `assets/js/summary.js`; `overall_score()` and `reteach_topics()` in `functions.php` (the overall score is `compute_score()` of the summed counts), `question_status_counts()` in `lectures.php`; End buttons on the live page and dashboard; the summary and print CSS (`.pc-band[data-band]` colours, CSS-5 `@media print`, `@page` A4).
+- Lead checks: PHP unit checks (overall 58, re-teach 47:0 then 46:32, the 0/2/0 vs 1/0/1 tie, null with no votes); 43/43 server checks (interim and ended summaries, TC-16 numbers, escaping of title and question text, hidden questions absent, counts, access 403/302/404, GET end to the dashboard, bad or missing CSRF 403, another instructor 403, ending twice keeps `ended_at`, TC-14 vote/upvote/question replays 410, TC-04 step 3, the live page of an ended lecture goes to the summary, no End for ended lectures); browser: the dashboard modal names the clicked lecture and focuses Keep running, focus returns to the End button on close; TC-14 through the live modal: redirected to the summary, the open student page showed the ended state after 1.8 s; print media: no header or Print button, all text black, chips hidden, band words kept, print footer shown; the A4 PDF checked by eye; no JS errors.
+
 ## File ownership in this phase
 
 | File | Owner |

@@ -6,7 +6,8 @@
  * every 2.5 s (FR-5.1; Phase 4 D1). The status line and "Voters: N" sit by the title
  * (Phase 4 D4). Under the join panel, the questions panel (FR-6.1; Phase 5 D7), filled from
  * the same poll, with Mark answered / Hide (FR-6.2, sent with the X-CSRF-Token header from
- * the csrf-token meta tag) and the "Answered (n)" collapse. End lecture arrives in Phase 6.
+ * the csrf-token meta tag) and the "Answered (n)" collapse. End lecture sits in the title
+ * row and opens the shared End modal (FR-1.7; Phase 4 D4, Phase 6 D1).
  */
 require __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -54,6 +55,7 @@ require __DIR__ . '/../includes/header.php';
             <span class="visually-hidden" id="pc-status-sr"></span>
             <span aria-hidden="true" class="pc-num" id="pc-status-text">Connecting…</span>
         </p>
+        <button type="button" class="btn btn-outline-danger" id="pc-end-open" data-bs-toggle="modal" data-bs-target="#pc-end-modal">End lecture</button>
     </div>
     <div class="alert alert-secondary" role="status" id="pc-ended" hidden>Lecture ended. <a class="alert-link" href="summary.php?lecture_id=<?= e((string) $lecture['id']) ?>">View summary</a></div>
 
@@ -130,4 +132,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 <?php
+$endLectureId = $lecture['id'];
+$endLectureTitle = (string) $lecture['title'];
+require __DIR__ . '/../includes/end_modal.php';
 require __DIR__ . '/../includes/footer.php';

@@ -501,6 +501,10 @@
     if (panel !== null) {
       panel.hidden = true;
     }
+    const endButton = document.getElementById('pc-end-open');
+    if (endButton !== null) {
+      endButton.hidden = true;   // already ended (for example in another tab)
+    }
     setStatus(STATUS_ENDED, false, STATUS_ENDED);
   }
 
@@ -541,6 +545,17 @@
       // Start-to-start spacing, so the interval does not grow by the request time.
       window.setTimeout(poll, Math.max(0, pollMs - (Date.now() - started)));
     }
+  }
+
+  // §7.11: the End modal opens with focus on Keep running.
+  const endModal = document.getElementById('pc-end-modal');
+  if (endModal !== null) {
+    endModal.addEventListener('shown.bs.modal', function () {
+      const keep = endModal.querySelector('[data-pc-modal-focus]');
+      if (keep !== null) {
+        keep.focus();
+      }
+    });
   }
 
   renderQr();

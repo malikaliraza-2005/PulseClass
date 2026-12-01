@@ -219,3 +219,18 @@ function voter_upvoted_ids(PDO $pdo, int $lectureId, string $voterToken): array
     }
     return $ids;
 }
+
+/**
+ * How many questions the lecture has in each status (FR-6.3 AC5): open, answered, hidden.
+ */
+function question_status_counts(PDO $pdo, int $lectureId): array
+{
+    $stmt = $pdo->prepare('SELECT status, COUNT(*) AS n FROM questions WHERE lecture_id = ? GROUP BY status');
+    $stmt->execute([$lectureId]);
+
+    $counts = ['open' => 0, 'answered' => 0, 'hidden' => 0];
+    foreach ($stmt->fetchAll() as $row) {
+        $counts[(string) $row['status']] = (int) $row['n'];
+    }
+    return $counts;
+}
