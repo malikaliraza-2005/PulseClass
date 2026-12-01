@@ -56,6 +56,19 @@
 | `$meta` values | SEO Specialist (via the Lead) |
 
 ## Gate 2 (exit criteria)
-- [ ] TC-01 passes, except the API 401 step, which is verified in Phase 4.
-- [ ] Logged-out access to any instructor page redirects to login.
-- [ ] No open Critical or High findings. Docs synced, and the owner approves.
+- [x] TC-01 passes, except the API 401 step, which is verified in Phase 4 (QA in headless Chrome and curl; [qa-phase-2.md](../reviews/qa-phase-2.md)).
+- [x] Logged-out access to any instructor page redirects to login.
+- [x] No open Critical or High findings (no Medium either). Docs synced.
+- [ ] The owner approves.
+
+## Review rounds (2026-12-01)
+
+| Round | Result |
+| --- | --- |
+| 1 (commit `c92835d`) | QA 22 pass, 0 fail, 2 N/A. Security 4 Low. Code 7 Low. UI 4 Medium, 10 Low. No Critical or High. |
+| 2 (commit `71fefb4`) | Every round-1 finding was fixed. The UI re-check found a regression, UI-2-16 (Medium: the dashboard scrolled sideways at 360 px), and UI-2-15 (Low: autofocus order). |
+| 3 (commit `1f5d7f9`) | Both were fixed and re-verified in the browser. Nothing is open. |
+
+Reports: [security](../reviews/security-phase-2.md), [code](../reviews/code-phase-2.md), [UI](../reviews/ui-phase-2.md), [QA](../reviews/qa-phase-2.md).
+
+Owner decision during review: the anonymity footer is shown on student pages only (UI-2-4).

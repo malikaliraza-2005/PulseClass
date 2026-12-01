@@ -183,3 +183,18 @@ Evidence is in the same scratch folder: `report-r2.json` and `out-r2\*.png`. I o
 - **1366 px:** the layout matches round 1 apart from the intended changes (`dash-1366.png`, `login-1366.png`).
 
 **Round 2 counts:** UI-2-1 to UI-2-14 are all Fixed. New: UI-2-16 Medium (regression), UI-2-15 Low. Gate 2 from the UI side: no Critical or High. UI-2-16 is a one-class fix and should land before the gate. Otherwise it needs the owner's OK and a `deferred.md` entry.
+
+---
+
+## 8. Round 3 re-verification
+
+Date: 2026-12-01 · Commit: `1f5d7f9` · Method: the targeted script `ui_review_p2_r3.mjs` (port 9357). Evidence: `report-r3.json` and `out-r3\*.png` in the same scratch folder. I opened and looked at `dash-360-mobile.png`.
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| UI-2-16 | **Fixed** | `.table-responsive` has `position-relative`. Page width equals the viewport in every case: 360 px phone emulation 360/360 (`innerWidth` 360, no longer 451), 360 px desktop 360/360, 320 px 320/320, 400 % reflow (320 px at DPR 4) 320/320, and 1366 px 1366/1366. The table still scrolls inside its card: 455 / 334 at 360 px, `scrollLeft` reaching 121; 455 / 294 at 320 px, reaching 161. At 1366 px it fits (1340 × 102 / 1340 × 102), so there is no scrollbar. |
+| UI-2-15 | **Fixed** | Duplicate email plus a short password (sent to the server directly) gives `is-invalid` on email and password. Only `#email` has `autofocus`, and it is `document.activeElement`. |
+| Open live wrap (round 2 note) | **Fixed** | With `text-nowrap`, **Open live** is 88 × 44 and **Summary** 87 × 44 at every width (previously 87 × 68 at 360 px). |
+| Console | **Clean** | `problems: []` on register (server error), login, the dashboard at all five sizes, and logout. |
+
+**Round 3 counts:** every UI-2 finding is fixed. Critical 0, High 0, Medium 0, Low 0 open. Gate 2 is clear from the UI side.
