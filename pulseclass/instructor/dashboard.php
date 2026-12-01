@@ -55,7 +55,7 @@ require __DIR__ . '/../includes/header.php';
         <a class="btn btn-primary" href="create.php">New lecture</a>
     </div>
     <div class="card">
-        <div class="table-responsive">
+        <div class="table-responsive position-relative">
             <table class="table align-middle mb-0" aria-labelledby="lectures-heading">
                 <thead>
                     <tr>
@@ -82,9 +82,9 @@ require __DIR__ . '/../includes/header.php';
                         <td>
                             <div class="d-flex flex-wrap justify-content-end gap-2">
 <?php if ($lecture['active']): ?>
-                                <a class="btn btn-sm btn-outline-primary" href="live.php?lecture_id=<?= e((string) $lecture['id']) ?>">Open live<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
+                                <a class="btn btn-sm btn-outline-primary text-nowrap" href="live.php?lecture_id=<?= e((string) $lecture['id']) ?>">Open live<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
 <?php endif; ?>
-                                <a class="btn btn-sm btn-outline-primary" href="summary.php?lecture_id=<?= e((string) $lecture['id']) ?>">Summary<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
+                                <a class="btn btn-sm btn-outline-primary text-nowrap" href="summary.php?lecture_id=<?= e((string) $lecture['id']) ?>">Summary<span class="visually-hidden">: <?= e($lecture['title']) ?></span></a>
                             </div>
                         </td>
                     </tr>

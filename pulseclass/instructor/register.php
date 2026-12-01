@@ -85,7 +85,14 @@ $pageTitle = 'Create an instructor account';
 $meta = ['title' => $pageTitle, 'robots' => 'noindex,follow'];
 $pageScripts = ['forms.js'];
 $showAnonymityNote = false;
-$firstError = array_key_first($errors);   // gets autofocus, so a server error is announced
+// The first error in field order gets autofocus, so it is reached and announced at once.
+$firstError = null;
+foreach (['name', 'email', 'password', 'password_confirm'] as $field) {
+    if (isset($errors[$field])) {
+        $firstError = $field;
+        break;
+    }
+}
 
 // A field with a server error gets is-invalid and aria-invalid (FR-1.1 AC2).
 $invalidClass = static function (string $field) use ($errors): string {

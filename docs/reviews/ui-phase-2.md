@@ -133,3 +133,53 @@ The four Mediums are cheap and local:
 - UI-2-4: a footer flag, plus a Designer decision.
 
 UI-2-3 should be fixed before Phase 3 reuses `forms.js` for **Create lecture**. If any Medium is deferred instead, it needs the owner's OK and an entry in `deferred.md`. The deferred items from Phase 1 that are still open are unchanged: nav pills and the `info` toast (UI-1-7 part), and the Mono preload (UI-1-10, Phase 3).
+
+---
+
+## 7. Round 2 re-verification
+
+Date: 2026-12-01 · Commit: `71fefb4` ("Phase 2 review round 1 fixes") · Method: the round 1 script, re-run as `ui_review_p2_r2.mjs` (port 9354), plus two probes (`ui_probe_p2_r2.mjs`, `ui_probe_p2_r2c.mjs`):
+- Widths: 360, 576, 768, 992, 1366 and 1400 px, plus 400 % reflow (320 px at DPR 4).
+- Forms: client paths on both forms. Server paths were sent with `HTMLFormElement.submit()`, which skips the `forms.js` checks: duplicate email; duplicate email plus a short password; everything invalid.
+- Back after a successful registration, using a bfcache marker.
+- The empty dashboard, through the throwaway `ui-review-p2r2@example.test` (deleted afterwards by exact email; only `demo@pulseclass.test` remains).
+- The populated dashboard, with an "Ended" row added in the DOM only.
+
+Evidence is in the same scratch folder: `report-r2.json` and `out-r2\*.png`. I opened and looked at all the PNGs cited below.
+
+**Theme layer sync:** `style.css` lines 3–101 and design.md lines 184–282 are byte-identical (`cmp` clean).
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| UI-2-1 | **Fixed** | There is no `<caption>`, and the table has `aria-labelledby="lectures-heading"`, which resolves to "Your lectures". `.table-responsive` measures 1340 × 163 / 1340 × 163 at 1366 px, so it no longer overflows vertically. No scrollbar is visible (`out-r2\dash-1366.png`). |
+| UI-2-2 | **Fixed** (see the new UI-2-16) | The title column is 192 px at 360 px. Titles wrap at word boundaries ("Web Technologies / Lecture 5: PHP PDO / and MySQL"; `overflow-wrap: break-word`), and rows are 137 px instead of 185. The table scrolls sideways inside its card: 455 / 334, `scrollLeft` reaches 121 (`dash-360-desktopmode.png`, `dash-360-scrolled.png`). At 576 px and wider the table fits. Note: at 360 px, **Open live** wraps onto two lines (87 × 68); `text-nowrap` on the action buttons would keep it at 44 px. |
+| UI-2-3 | **Fixed** | Back after registering restores the same page from the bfcache (`marker: 42`), and **Create account** has `disabled: false` (`report-r2.json` → `regBack`; `register-back.png`). The §8 spinner question was not taken up. That is acceptable for full-page POSTs because §8 is about JS requests, but the Designer may want to say so. |
+| UI-2-4 | **Fixed** | There is no `<footer>` on login, register or the dashboard (empty or populated) at any width. design.md §10 and §11 now state the rule. The student pages could not be checked live: `/pulseclass/` returns 403 until `index.php` arrives in Phase 3. `footer.php` defaults `$showAnonymityNote` to `true`, so student pages keep the line. |
+| UI-2-5 | **Fixed** | When pressed and neither focused nor hovered, the toggle is `btn btn-outline-primary active` with a `#1E4FB5` fill and white text (7.39 : 1). When unpressed it is transparent with marker-blue text. `aria-pressed` still tracks the state, and §6.7 documents it (`togglePressed`, `toggleUnpressed`; `toggle-pressed.png`). |
+| UI-2-6 | **Fixed** | Every invalid field computes `background-image: none` and `padding-right: 12px`, on both client and server paths (`report-r2.json` → `*.msgs` `bgImg=none pr=12px`; `register-short-mismatch.png`). |
+| UI-2-7 | **Fixed** | Login: empty email gives "Enter your email address."; "abc" gives "Enter a valid email address, like name@example.com."; empty password gives "Enter your password.". Register: empty fields give "Enter your name." / "Enter your email address." / "Enter a password." / "Type the password again."; a short password gives "That password is too short."; a mismatch gives "The passwords don't match.". These match the server messages (`loginEmpty`, `loginBadEmail`, `regEmpty`, `regShortMismatch`, `regAllBad`). |
+| UI-2-8 | **Fixed** | The error now reads "That password is too short.", with the helper "At least 8 characters." under it. The two lines complement each other rather than repeat. The helper still sits below the error, which is fine (`register-short-mismatch.png`). |
+| UI-2-9 | **Fixed** (see the new UI-2-15) | Duplicate email: the email field has `autofocus` and is `document.activeElement`. A wrong login: the email field is autofocused, with `aria-describedby="login-error email-feedback"`. Everything invalid: the name field is autofocused. The focus ring could not be checked in headless Chrome: the window has no OS focus after navigation (`document.hasFocus() = false`, so `:focus` does not match). In a real focused window an autofocused text input matches `:focus-visible` and gets the theme-layer outline. |
+| UI-2-10 | **Fixed** | Badges are 16 px (27 px tall), and `btn-sm` labels are 16 px at 44 px tall. No 14 px text is left on any Phase 2 page. The §5 comment and the "Phase 2 additions" note explain the change. |
+| UI-2-11 | **Fixed** | Both cards compute `border-color: rgb(213, 219, 227)` = `--pc-rule` (`dashEmpty1366.card`, `dash.*.tbl.card`). |
+| UI-2-12 | **Fixed** | The wordmark is 103 × 44 at every width and still has a single 3 px outline on focus (`dashTab[1]`). |
+| UI-2-13 | **Fixed** | With "UI Review Throwaway" at 360 px, the name and **Log out** move to the second row together, right-aligned (Log out 12 px from the edge; header 113 px). "Demo Instructor" stays on one row (61 px) (`dash-empty-360.png`). |
+| UI-2-14 | **Fixed (doc)** | §11 Structure now names the skip link and says the footer is on student pages only. §5 has a "Phase 2 additions" note, and §6.7 documents the toggle and the server-error `autofocus`. |
+
+### New in round 2
+
+| ID | Severity | Finding | Evidence | Suggested fix | Owner |
+| --- | --- | --- | --- | --- | --- |
+| UI-2-15 | Low | **Server-error autofocus follows the order the checks ran in, not the order of the fields.** `register.php` uses `array_key_first($errors)`. The duplicate-email check runs after the password checks, so with a duplicate email **and** a short password, focus goes to Password and skips the email error above it. | `report-r2.json` → `regDupShort`: `active = input#password`, the email field shows "An account with this email already exists." without autofocus; `register-dup-short.png` | Choose the first error in field order, for example the first key of `['name', 'email', 'password', 'password_confirm']` that is set in `$errors`. Or run the duplicate check inside the email block. | Frontend/Backend (`register.php`) |
+| UI-2-16 | Medium (regression from UI-2-2) | **The dashboard page scrolls sideways at 360 px and fails 400 % reflow.** Now that the table is wider than its container, the visually hidden `<span>`s inside **Open live** and **Summary** (`position: absolute`) are placed relative to the page instead of the scroll container, because `.table-responsive` is not positioned. They extend the page to 451 px. On a phone the layout viewport widens to 451 (`innerWidth 451`, visual viewport 360), so the whole page pans sideways over empty space. This breaks §12, NFR-5 and WCAG 1.4.10. | `ui_probe_p2_r2.mjs`: `scrollWidth 451 / clientWidth 360`; the rightmost element is `SPAN.visually-hidden` at right = 451. `report-r2.json` → `zoom400: 451/320`. Visible as the empty band to the right in `dash-360-desktopmode.png`. **Fix checked in the browser DOM only:** adding Bootstrap's `position-relative` to `.table-responsive` gives `360/360` at 360 px and `320/320` at 400 %, while the table still scrolls (455 / 334) (`ui_probe_p2_r2c.mjs`). | Add `position-relative` to the `div.table-responsive` in `dashboard.php`. It is a Bootstrap utility, so no CSS is needed. Re-run 360 px and 400 % reflow. | Frontend (`dashboard.php`) |
+
+### Regression pass (§14, round 2)
+
+- **Console:** clean on every Phase 2 page and path. The only entries are the 403 for `http://localhost/pulseclass/`, which the script opened on purpose to look for the student footer. There is no `index.php` until Phase 3, so this is not an app error.
+- **Focus:** the Tab order is unchanged, and every stop has one 3 px marker-blue outline. Dashboard order: skip link, wordmark (44 px), Log out, New lecture, Open live, Summary.
+- **One `btn-primary`** per view. The dashboard **Summary** is now `btn-outline-primary` instead of `btn-link`, which gives two outline buttons per active row. That is consistent with §7 and keeps a single primary.
+- **Reduced motion:** nothing animates (0 elements).
+- **No horizontal page scroll** on login, register and the empty dashboard at any width (`reg360 360/360`, `dashEmpty360 360/360`). The populated dashboard overflows at ≤ 360 px and at 400 % (UI-2-16).
+- **1366 px:** the layout matches round 1 apart from the intended changes (`dash-1366.png`, `login-1366.png`).
+
+**Round 2 counts:** UI-2-1 to UI-2-14 are all Fixed. New: UI-2-16 Medium (regression), UI-2-15 Low. Gate 2 from the UI side: no Critical or High. UI-2-16 is a one-class fix and should land before the gate. Otherwise it needs the owner's OK and a `deferred.md` entry.
