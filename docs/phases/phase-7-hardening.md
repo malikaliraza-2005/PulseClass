@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D6 below). Branch: `phase-7/hardening`. |
+| **Status** | **Done.** Release candidate approved by the owner on 2026-12-02. The analysis was confirmed on 2026-12-01 (decisions D1–D7 below). Branch: `phase-7/hardening`. |
 | **Slices** | S9 |
 | **Goal** | Turn a working app into a release candidate: full audits from every reviewer, full regression on a fresh database, the SEO and performance targets met, and a LAN demo rehearsal |
 | **Requirements** | Module 7 (states table), NFR-1 to NFR-10, SEC-1 to SEC-10, SEO-1 to SEO-10, SM-1 |
@@ -59,6 +59,6 @@ The same as in Phases 1–6: the agent that owns a file fixes its findings. **Re
 ## Gate 7: release candidate (exit criteria)
 - [x] TC-01 to TC-17 all pass on a fresh database, and the results are recorded in `docs/test-results.md` (TC-03 scan and TC-17 part 3 are the owner's).
 - [x] No open Critical or High findings. No Medium findings were raised.
-- [ ] Lighthouse on `index.php`: SEO at least 95, Performance at least 90.
-- [ ] The 5-device LAN rehearsal has been done (SM-1).
-- [ ] The docs match the build, and the owner approves the release candidate.
+- [ ] Lighthouse on `index.php`: SEO at least 95, Performance at least 90. **Not reported:** the owner approved without sending scores. The SEO reviewer's headless estimate is SEO 100, Performance about 95–100 (not a Lighthouse run).
+- [ ] The 5-device LAN rehearsal has been done (SM-1). **Not reported:** the owner approved without a rehearsal result. QA's simulated 5-student run passed (15.5 s). Do it before the live demo ([demo-rehearsal.md](../demo-rehearsal.md)).
+- [x] The docs match the build, and the owner approves the release candidate (2026-12-02).
