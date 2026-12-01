@@ -71,4 +71,4 @@
 
 Reports: [security](../reviews/security-phase-2.md), [code](../reviews/code-phase-2.md), [UI](../reviews/ui-phase-2.md), [QA](../reviews/qa-phase-2.md).
 
-Owner decision during review: the anonymity footer is shown on student pages only (UI-2-4).
+Lead default during review, waiting on the owner's approval at Gate 2: the anonymity footer is shown on student pages only (UI-2-4).
