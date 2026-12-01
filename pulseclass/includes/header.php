@@ -8,6 +8,9 @@
  *   $meta        array   seo_head() keys: title, description, robots, canonical, og, jsonld
  *   $htmlClass   string  class for <html>, for example 'pc-live'
  *   $rootPath    string  relative path from the page to the app root ('' or '../')
+ *   $bodyData    array   extra data-* attributes for <body>, e.g. ['lecture-id' => 5]
+ *                        (keys must match ^[a-z][a-z0-9-]*$; others are skipped and logged)
+ *   $preloadPinFont bool  preload the Atkinson Mono PIN font (pages that show or take a PIN)
  *   $instructor  ?array  the logged-in instructor (from require_login()); when set, the
  *                        header shows the instructor navbar with the name and Log out
  * All are optional. Requires e() from includes/functions.php (loaded by init.php)
@@ -20,6 +23,8 @@ $meta = (isset($meta) && is_array($meta)) ? $meta : [];
 $htmlClass = isset($htmlClass) ? trim((string) $htmlClass) : '';
 $rootPath = isset($rootPath) ? (string) $rootPath : '';
 $instructor = (isset($instructor) && is_array($instructor)) ? $instructor : null;
+$bodyData = (isset($bodyData) && is_array($bodyData)) ? $bodyData : [];
+$preloadPinFont = !empty($preloadPinFont);
 
 if (!isset($meta['title']) || trim((string) $meta['title']) === '') {
     $meta['title'] = $pageTitle;
@@ -37,10 +42,21 @@ require_once __DIR__ . '/seo.php';
 <meta name="csrf-token" content="<?= e($_SESSION['csrf']) ?>">
 <?php endif; ?>
 <link rel="preload" href="<?= e($rootPath . 'assets/vendor/fonts/atkinson-hyperlegible-next-latin-var.woff2') ?>" as="font" type="font/woff2" crossorigin>
+<?php if ($preloadPinFont): ?>
+<link rel="preload" href="<?= e($rootPath . 'assets/vendor/fonts/atkinson-hyperlegible-mono-latin-600.woff2') ?>" as="font" type="font/woff2" crossorigin>
+<?php endif; ?>
 <link rel="stylesheet" href="<?= e($rootPath . 'assets/vendor/bootstrap/css/bootstrap.min.css') ?>">
 <link rel="stylesheet" href="<?= e($rootPath . 'assets/css/style.css' . asset_version('assets/css/style.css')) ?>">
 </head>
-<body data-api-base="<?= e($rootPath) ?>api/">
+<body data-api-base="<?= e($rootPath) ?>api/"<?php
+foreach ($bodyData as $dataKey => $dataValue) {
+    if (is_string($dataKey) && preg_match('/\A[a-z][a-z0-9-]*\z/', $dataKey) === 1 && $dataKey !== 'api-base') {
+        echo ' data-', $dataKey, '="', e((string) $dataValue), '"';
+    } else {
+        error_log('header.php: skipped an invalid $bodyData key');
+    }
+}
+?>>
 <a class="visually-hidden-focusable pc-skip-link" href="#main">Skip to main content</a>
 <header class="pc-site-header">
 <?php if ($instructor !== null): ?>

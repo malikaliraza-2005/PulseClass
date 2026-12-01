@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | **Analysis**: waiting on owner confirmation before code is written |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D5 below). Branch: `phase-3/create-and-join`. |
 | **Slices** | S2, S3 |
 | **Goal** | An instructor creates a lecture and projects its PIN, URL and QR code; a phone joins by PIN or QR and sees the topics |
 | **Requirements** | FR-1.3 (table), FR-1.4, FR-1.5, FR-1.6, FR-2.1, FR-2.2, CSS-4 (layout), CSS-6, SEO-2, SEO-6, SEO-7, SEO-8 |
@@ -15,6 +15,23 @@
 - [database.md](../database.md) §3 (`lectures`, `topics`) and §4 (`$_SESSION` keys)
 - [design.md](../design.md) §6.1 (index PIN input), §6.2 (join), §6.3 (live join panel), §6.5 (create), §7.4–7.5
 - [ADR-0002](../decisions/0002-server-issued-voter-tokens.md) (voter tokens)
+
+## Interfaces fixed before building
+- `functions.php`: `generate_code(): string` (FR-1.5 AC1), `join_url(string $code): string` (FR-1.6 AC2, D2), `is_localhost_request(): bool` (FR-1.6 AC4).
+- `auth.php`: `require_owner(PDO $pdo, int $lectureId): array` returns the lecture row (`id`, `instructor_id`, `title`, `lecture_code`, `status`, `created_at`, `ended_at`). Logged out: as `require_login()`. A missing lecture: 404 page (API: 404 `NOT_FOUND`). Another instructor's lecture: 403 page (API: 403 `FORBIDDEN`). `issue_voter_token(int $lectureId): void` is called only by `join.php`; `voter_token(int $lectureId): ?string` reads it (Phase 4 adds the API `NOT_JOINED` guard). `forbidden_page()` becomes a wrapper of `error_page(int $status, string $heading, string $message)`.
+- New view variables: `$bodyData` (array of `data-*` attributes for `<body>`, keys `^[a-z][a-z0-9-]*$`) and `$vendorScripts` (vendor files under `assets/vendor/`, loaded after Bootstrap and before `api.js`).
+- `live.php` markup that Phase 4 fills: each topic row is `.pc-topic-row[data-topic-id][data-band="none"]`; the QR container is `#pc-qr[data-join-url]`.
+- `forms.js`: a field with a custom validity message (`setCustomValidity`) shows that message; any field already marked invalid is re-checked on every input in its form.
+
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | The localhost warning uses the design.md §10 wording; FR-1.6 AC4 is updated to match. |
+| D2 | The join URL is `APP_PUBLIC_URL` + `/join.php?code=` when that constant is set; otherwise `http://` + `HTTP_HOST` + `APP_BASE_PATH` + `/join.php?code=` (FR-1.6 AC2 updated). |
+| D3 | No dead controls. Student topic cards show names only (votes: Phase 4); the tab bar and Questions section arrive in Phase 5. The live page shows the PIN, URL, QR, **Hide join info** and topic rows reading "No votes yet"; the questions panel, status line and **End lecture** arrive in Phases 4–6. |
+| D4 | TC-03 step 3 uses the owner's phone on the same Wi-Fi (this laptop: `192.168.1.9`). If it cannot connect, the owner changes the Windows firewall; Claude does not change security settings. |
+| D5 | No rate limit on `join.php` code guessing (31^6 codes); logged as a known Low. |
 
 ## Tasks
 

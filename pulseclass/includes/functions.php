@@ -188,3 +188,62 @@ function normalize_email(string $value): string
 {
     return mb_strtolower(clean_text($value), 'UTF-8');
 }
+
+/** The PIN alphabet: no 0, O, 1, I or L (FR-1.5 AC1). 31 characters. */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CODE_LENGTH = 6;
+
+/**
+ * A new lecture code: 6 characters from CODE_ALPHABET, each from random_int (FR-1.5 AC1).
+ * Uniqueness is the database's job (UNIQUE lecture_code); create.php retries on 23000.
+ */
+function generate_code(): string
+{
+    $code = '';
+    $last = strlen(CODE_ALPHABET) - 1;
+    for ($i = 0; $i < CODE_LENGTH; $i++) {
+        $code .= CODE_ALPHABET[random_int(0, $last)];
+    }
+    return $code;
+}
+
+/**
+ * The Host header if it is a plain host name, IPv4 or [IPv6] address with an optional
+ * port; otherwise 'localhost'. The header comes from the client, so it is checked.
+ */
+function request_host(): string
+{
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if (is_string($host) && preg_match('/\A(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?\z/', $host) === 1) {
+        return $host;
+    }
+    return 'localhost';
+}
+
+/**
+ * True when the page was opened via localhost, 127.0.0.1 or [::1] (FR-1.6 AC4):
+ * a join URL built from that host cannot work on a phone.
+ */
+function is_localhost_request(): bool
+{
+    if (defined('APP_PUBLIC_URL') && APP_PUBLIC_URL !== '') {
+        return false;
+    }
+    $host = strtolower(preg_replace('/:[0-9]+\z/', '', request_host()) ?? '');
+    return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+}
+
+/**
+ * The student join URL for a code (FR-1.6 AC2; Phase 3 D2): built from APP_PUBLIC_URL
+ * when it is set, otherwise from the Host the instructor used, so it is the address
+ * phones on the same network can reach.
+ */
+function join_url(string $code): string
+{
+    $base = (defined('APP_PUBLIC_URL') && APP_PUBLIC_URL !== '')
+        ? rtrim((string) APP_PUBLIC_URL, '/')
+        : 'http://' . request_host() . APP_BASE_PATH;
+
+    return $base . '/join.php?code=' . rawurlencode($code);
+}
+

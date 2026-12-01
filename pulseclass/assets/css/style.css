@@ -22,6 +22,7 @@
   /* Alerts: text 7:1 or better on its tint */
   --bs-success-text-emphasis: #14532F; --bs-success-bg-subtle: #E3F1EA; --bs-success-border-subtle: #A9D3BD;
   --bs-danger-text-emphasis:  #8A1F1B; --bs-danger-bg-subtle:  #F9E4E3; --bs-danger-border-subtle:  #E8ABA8;
+  --bs-warning-text-emphasis: #5E3900; --bs-warning-bg-subtle: #FBF0DC; --bs-warning-border-subtle: #E9C88A;
 }
 /* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
    Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px. btn-sm keeps body-size text (14px is off
@@ -218,6 +219,86 @@ a.pc-wordmark:hover { text-decoration: underline; }
   background-color: var(--pc-ink-muted);   /* white 6.9:1; graphite would be 3.1:1 */
   color: #fff;
 }
+
+
+/* ----- Form errors that belong to a group, not one field (create.php topics) ----- */
+.pc-field-error { color: var(--pc-attention); }
+
+
+/* ----- PIN (design.md §7.4, §7.5; CSS-6). Atkinson Mono 600, the only monospace use. ----- */
+.pc-pin {
+  font-family: var(--pc-font-pin);
+  font-weight: 600;
+  font-size: clamp(2.75rem, 7vw, 6rem);
+  letter-spacing: .15em;
+  line-height: 1.1;
+  color: var(--pc-ink);
+}
+html.pc-live .pc-join-panel .pc-pin { font-size: clamp(2.75rem, 4.5vw, 6rem); }   /* fits the col-lg-4 panel */
+
+/* One input drawn as 6 cells: each character takes 1ch + .5em; a 1px rule sits midway
+   between characters. Without the mono font it degrades to a plain wide input (§6.1). */
+.form-control.pc-pin-input {
+  --pc-cell: calc(1ch + .5em);
+  font-family: var(--pc-font-pin);
+  font-weight: 600;
+  font-size: 2rem;
+  letter-spacing: .5em;
+  text-transform: uppercase;
+  width: calc(6 * var(--pc-cell) + .5em + 2px);
+  max-width: 100%;
+  padding: .25rem 0 .25rem .5em;
+  background-image: repeating-linear-gradient(to right,
+    transparent 0, transparent calc(var(--pc-cell) - 1px),
+    var(--pc-rule) calc(var(--pc-cell) - 1px), var(--pc-rule) var(--pc-cell));
+  background-position: .25em 0;
+  background-size: calc(5 * var(--pc-cell)) 100%;
+  background-repeat: no-repeat;
+}
+
+
+/* ----- Live page: join panel (design.md §6.3) ----- */
+.pc-qr { width: 192px; max-width: 100%; }
+.pc-qr img, .pc-qr canvas { display: block; width: 100%; height: auto; }
+
+
+/* ----- Live page: topic rows (design.md §6.3, §7.2). Phase 4 sets data-band from the API. ----- */
+.pc-topic-row {
+  background-color: var(--pc-board);
+  border: 1px solid var(--pc-rule);
+  border-left: 6px solid var(--pc-none);
+  border-radius: var(--bs-border-radius);
+  padding: .75rem 1rem;
+  margin-bottom: .75rem;
+}
+.pc-topic-name { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
+.pc-topic-score {
+  flex: 0 0 4ch;
+  text-align: right;
+  font-size: var(--pc-fs-2);
+  font-weight: 700;
+  line-height: 1;
+}
+.pc-topic-bar { --bs-progress-height: 16px; }
+.pc-bar-none { background-color: var(--pc-none); }
+.pc-band-word { flex: 0 0 auto; color: var(--pc-ink); }
+@media (min-width: 992px) {
+  .pc-topic-name  { font-size: var(--pc-fs-2); }
+  .pc-topic-score { font-size: var(--pc-fs-4); }
+  .pc-topic-bar   { --bs-progress-height: 20px; }
+}
+
+
+/* ----- Student page (design.md §6.2) ----- */
+.pc-student-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background-color: var(--pc-board);
+  border-bottom: 1px solid var(--pc-rule);
+}
+html:has(.pc-student-bar) { scroll-padding-top: 6rem; }   /* §11: focus never hides under the bar */
+.pc-student-topic { font-size: var(--pc-fs-1); font-weight: 600; line-height: 1.25; }
 
 
 /* ----- Toasts (design.md §7.10). The container sits bottom right on every width

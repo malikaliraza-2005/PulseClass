@@ -203,6 +203,7 @@ This project has no Sass build, so Bootstrap is themed **only through its CSS cu
   /* Alerts: text 7:1 or better on its tint */
   --bs-success-text-emphasis: #14532F; --bs-success-bg-subtle: #E3F1EA; --bs-success-border-subtle: #A9D3BD;
   --bs-danger-text-emphasis:  #8A1F1B; --bs-danger-bg-subtle:  #F9E4E3; --bs-danger-border-subtle:  #E8ABA8;
+  --bs-warning-text-emphasis: #5E3900; --bs-warning-bg-subtle: #FBF0DC; --bs-warning-border-subtle: #E9C88A;
 }
 /* Buttons. Bootstrap 5.3.9 compiles each variant's colours in, so set its component variables.
    Targets (§11): 16px x 1.5 + 2 x 9px + 2px border = 44px. btn-sm keeps body-size text (14px is off
@@ -294,7 +295,7 @@ This block is copied from `pulseclass/assets/css/style.css`. Phase 1 added these
 Notes:
 - `.bg-success`, `.bg-warning`, `.bg-danger` and `.bg-secondary` read the `--bs-*-rgb` variables, so the bars pick up the marker colours with no extra CSS.
 - **Muted text uses `.text-body-secondary`**, which reads `--bs-secondary-color` (`--pc-ink-muted`, 6.9 : 1). Never use `.text-secondary` for text: it reads `--bs-secondary-rgb`, the graphite `--pc-none` (3.1 : 1), which fails WCAG 1.4.3. `--bs-secondary-rgb` stays graphite because `.bg-secondary` bars need it.
-- **Alerts** read `--bs-*-text-emphasis`, `--bs-*-bg-subtle` and `--bs-*-border-subtle`. The success and danger sets are retuned to the token hues (text 7.5 and 7.8 : 1 on their tints); add the warning set when the summary page first uses it.
+- **Alerts** read `--bs-*-text-emphasis`, `--bs-*-bg-subtle` and `--bs-*-border-subtle`. The success, danger and warning sets are retuned to the token hues (dark text on a light tint of the same hue). The warning set was added in Phase 3 for the localhost alert.
 - **Phase 2 additions.** `--bs-body-color-rgb`, `--bs-emphasis-color` and `--bs-link-color` (which `.text-body`, tables and `.btn-link` read) are the ink and marker-blue tokens. `btn-sm` and `btn-lg` use the 6 px radius, and `btn-sm` keeps 1rem text, so it differs from a normal button only in side padding. Badges are 1rem, weight 600. Tables and cards sit on `--pc-board` with `--pc-rule` borders. Form messages and helper text are 1rem, and Bootstrap's red "!" icon in invalid fields is removed (§13: no icons; the border and the message carry the error).
 
 ---

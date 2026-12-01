@@ -7,6 +7,7 @@
  *   (falling back to each other). After a failed submit, fields are re-checked as the
  *   user types. PHP is the authority; this is only a convenience.
  * - data-match="<id>" on a field: it must equal that field (password confirmation).
+ * - A page script may call setCustomValidity(message) on a field; that message is shown.
  * - button[data-pc-password-toggle="<id>"] (rendered hidden, aria-pressed="false"): shows or
  *   hides that password field. Without JS the button stays hidden.
  */
@@ -25,10 +26,14 @@
     }
     const other = document.getElementById(otherId);
     const mismatch = other !== null && field.value !== '' && field.value !== other.value;
-    field.setCustomValidity(mismatch ? 'mismatch' : '');
+    field.setCustomValidity(mismatch ? (field.getAttribute('data-invalid-message') || 'mismatch') : '');
   }
 
   function messageFor(field) {
+    // A message set with setCustomValidity (data-match here, duplicates in create.js) wins.
+    if (field.validity.customError && field.validationMessage) {
+      return field.validationMessage;
+    }
     const missing = field.getAttribute('data-missing-message');
     const invalid = field.getAttribute('data-invalid-message');
     if (field.validity.valueMissing) {
@@ -102,14 +107,17 @@
 
     form.addEventListener('input', function (event) {
       const field = event.target;
-      if (!submitted && !field.classList.contains('is-invalid')) {
-        return;
+      if (submitted || field.classList.contains('is-invalid')) {
+        showState(field);
       }
-      showState(field);
-      // Editing the password re-checks its confirmation.
+      // Editing one field can fix or break another: re-check its confirmation, and every
+      // field already marked invalid (for example a duplicate topic further down).
       fieldsOf(form).forEach(function (other) {
-        if (other !== field && other.getAttribute('data-match') === field.id &&
-            (submitted || other.classList.contains('is-invalid'))) {
+        if (other === field) {
+          return;
+        }
+        if (other.classList.contains('is-invalid') ||
+            (submitted && other.getAttribute('data-match') === field.id)) {
           showState(other);
         }
       });

@@ -60,12 +60,14 @@ pulseclass/
 │   ├── db.php                 # db(): PDO factory (SEC-1) + SET time_zone = DB_TIME_ZONE
 │   ├── auth.php               # current_instructor(), require_login(), redirect_if_logged_in(),
 │   │                          # login_instructor(), logout_instructor(),
-│   │                          # csrf_field(), csrf_check(), forbidden_page(), require_owner(),
-│   │                          # voter_token($lectureId), require_active_lecture()
+│   │                          # csrf_field(), csrf_check(), error_page(), forbidden_page(), require_owner(),
+│   │                          # issue_voter_token() (join.php only), voter_token($lectureId),
+│   │                          # require_active_lecture()
 │   ├── functions.php          # e(), json_ok(), json_error() (both via json_send()), read_json_body(),
 │   │                          # require_method(), asset_version(), redirect(), discard_output(), is_post(),
 │   │                          # post_string(), clean_text(), normalize_email(),
-│   │                          # generate_code(), compute_score(), band_for(), overall_score()
+│   │                          # generate_code(), request_host(), is_localhost_request(), join_url(),
+│   │                          # compute_score(), band_for(), overall_score()
 │   ├── seo.php                # seo_head($meta, $rootPath): title, description, robots, canonical, OG, JSON-LD,
 │   │                          # favicon, theme-color. Loaded by header.php, never by API files
 │   ├── header.php             # <head> (Bootstrap + style.css + seo_head()), skip link, header;
@@ -81,13 +83,13 @@ pulseclass/
 │   └── get_questions.php    get_live_stats.php   moderate_question.php
 ├── assets/
 │   ├── css/style.css          # Required custom CSS (§3)
-│   ├── img/og-image.png       # 1200×627 social preview (SEO-7)
+│   ├── img/og-image.png       # 1200×627 social preview (SEO-7); rendered from HTML in headless Chrome (no GD)
 │   ├── js/
 │   │   ├── api.js             # apiRequest(): fetch + JSON + CSRF header + error codes + 401 redirect; showToast()
 │   │   ├── forms.js           # Client-side validation (form.pc-validate), password Show toggle; PIN uppercase
 │   │   ├── student.js         # Voting, questions, counter, upvotes, 5 s poll, localStorage restore
 │   │   ├── live.js            # 3 s poll, Confusion Map rendering, moderation, QR
-│   │   ├── create.js          # Add/remove topic fields (3–6)
+│   │   ├── create.js          # Add/remove topic fields (3–6), duplicate-topic check
 │   │   └── dashboard.js       # Fills the end-lecture modal's hidden lecture_id
 │   └── vendor/
 │       ├── bootstrap/css/bootstrap.min.css
@@ -98,6 +100,8 @@ pulseclass/
     ├── schema.sql
     └── seed.sql
 ```
+
+View variables set by a page's logic block: `$pageTitle`, `$meta`, `$rootPath`, `$htmlClass`, `$pageScripts` (app JS in `assets/js/`), `$vendorScripts` (libraries in `assets/vendor/`, loaded before `api.js`), `$bodyData` (extra `data-*` attributes on `<body>`), `$preloadPinFont`, `$instructor` (shows the instructor navbar) and `$showAnonymityNote` (default true; instructor pages set false).
 
 Pages link assets through the `$rootPath` view variable (`''` at the app root, `'../'` in `instructor/`), so no path contains `APP_BASE_PATH` (NFR-10). JavaScript finds the API through `<body data-api-base="api/">` on `join.php` and `<body data-api-base="../api/">` on instructor pages, so the paths are never hard-coded.
 

@@ -6,8 +6,7 @@
  * API files (IS_API) get a JSON error. The only $_SESSION keys used here are
  * instructor_id and csrf (database.md §4).
  *
- * require_owner(), voter_token() and require_active_lecture() are added by the
- * phases that first use them (Phases 3 and 4).
+ * require_active_lecture() and the API NOT_JOINED guard are added in Phase 4.
  */
 
 /**
@@ -142,15 +141,15 @@ function csrf_check(): void
 }
 
 /**
- * A minimal 403 page with the normal header and footer, then stop.
- * Used for a failed CSRF check and (from Phase 4) for a non-owner.
- * Assumes the page lives in instructor/.
+ * A minimal error page (403 or 404) with the normal header and footer, then stop.
+ * Used for a failed CSRF check, a non-owner and a missing lecture.
+ * Assumes the page lives in instructor/. Always noindex,nofollow (SEO-0-3).
  */
-function forbidden_page(string $heading, string $message): never
+function error_page(int $status, string $heading, string $message): never
 {
     discard_output();
     ob_start();
-    http_response_code(403);
+    http_response_code($status);
 
     $rootPath = '../';
     $pageTitle = $heading;
@@ -171,4 +170,75 @@ function forbidden_page(string $heading, string $message): never
 <?php
     require __DIR__ . '/footer.php';
     exit;
+}
+
+/**
+ * The 403 page.
+ */
+function forbidden_page(string $heading, string $message): never
+{
+    error_page(403, $heading, $message);
+}
+
+/**
+ * Guard for every instructor resource (SEC-2). Returns the lecture row.
+ * Logged out: as require_login(). Missing lecture: 404 page or 404 NOT_FOUND.
+ * Another instructor's lecture: 403 page or 403 FORBIDDEN.
+ */
+function require_owner(PDO $pdo, int $lectureId): array
+{
+    $instructor = require_login();
+
+    $lecture = false;
+    if ($lectureId > 0) {
+        $stmt = $pdo->prepare(
+            'SELECT id, instructor_id, title, lecture_code, status, created_at, ended_at
+               FROM lectures WHERE id = ?'
+        );
+        $stmt->execute([$lectureId]);
+        $lecture = $stmt->fetch();
+    }
+
+    if ($lecture === false) {
+        if (defined('IS_API')) {
+            json_error(404, 'NOT_FOUND', 'That lecture does not exist.');
+        }
+        error_page(404, 'Lecture not found', "That lecture doesn't exist. Check the link, or open it from your lectures.");
+    }
+
+    if ((int) $lecture['instructor_id'] !== $instructor['id']) {
+        if (defined('IS_API')) {
+            json_error(403, 'FORBIDDEN', 'This lecture belongs to another instructor.');
+        }
+        forbidden_page('Not your lecture', 'This lecture belongs to another instructor.');
+    }
+
+    $lecture['id'] = (int) $lecture['id'];
+    $lecture['instructor_id'] = (int) $lecture['instructor_id'];
+    return $lecture;
+}
+
+/**
+ * Give this browser session an anonymous voter token for the lecture, once
+ * (FR-2.2 AC2; ADR-0002). Only join.php calls this. The token never leaves the server.
+ */
+function issue_voter_token(int $lectureId): void
+{
+    if (!isset($_SESSION['voter_tokens']) || !is_array($_SESSION['voter_tokens'])) {
+        $_SESSION['voter_tokens'] = [];
+    }
+    $current = $_SESSION['voter_tokens'][$lectureId] ?? null;
+    if (!is_string($current) || preg_match('/\A[0-9a-f]{64}\z/', $current) !== 1) {
+        $_SESSION['voter_tokens'][$lectureId] = bin2hex(random_bytes(32));
+    }
+}
+
+/**
+ * This browser's voter token for the lecture, or null if it never joined.
+ * Phase 4 adds the API guard that turns null into 403 NOT_JOINED.
+ */
+function voter_token(int $lectureId): ?string
+{
+    $token = $_SESSION['voter_tokens'][$lectureId] ?? null;
+    return (is_string($token) && preg_match('/\A[0-9a-f]{64}\z/', $token) === 1) ? $token : null;
 }

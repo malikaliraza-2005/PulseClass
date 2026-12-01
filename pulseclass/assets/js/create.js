@@ -1,0 +1,143 @@
+/* PulseClass create lecture: add and remove topic rows, 3 to 6 (FR-1.4 AC2; design.md §6.5).
+ * Rows are numbered in order; Remove is disabled at the minimum and Add topic at the maximum,
+ * with the reason in a title attribute and the helper text. Repeated topic names
+ * (case-insensitive, trimmed) are flagged with setCustomValidity; forms.js shows the message.
+ * PHP is the authority on every rule.
+ */
+(function () {
+  'use strict';
+
+  const list = document.getElementById('topic-list');
+  const addButton = document.getElementById('add-topic');
+  const help = document.getElementById('topics-help');
+  if (list === null || addButton === null || help === null) {
+    return;
+  }
+
+  const MIN = parseInt(list.getAttribute('data-min'), 10) || 3;
+  const MAX = parseInt(list.getAttribute('data-max'), 10) || 6;
+  const HELP_DEFAULT = help.textContent;
+  const HELP_FULL = "That's the maximum of 6 topics.";
+  const REMOVE_TITLE = 'A lecture needs at least 3 topics.';
+  const DUPLICATE_MESSAGE = 'This topic is already in the list.';
+
+  function rows() {
+    return Array.prototype.slice.call(list.querySelectorAll('.pc-topic-field'));
+  }
+
+  function inputOf(row) {
+    return row.querySelector('input');
+  }
+
+  // Number every row 1..n: label, input id, feedback id, and the Remove button's hidden text.
+  function renumber() {
+    rows().forEach(function (row, index) {
+      const n = index + 1;
+      const label = row.querySelector('label');
+      const input = inputOf(row);
+      const feedback = row.querySelector('.invalid-feedback');
+      const removeHint = row.querySelector('[data-pc-remove-topic] .visually-hidden');
+
+      label.textContent = 'Topic ' + n;
+      label.setAttribute('for', 'topic-' + n);
+      input.id = 'topic-' + n;
+      feedback.id = 'topic-' + n + '-feedback';
+      input.setAttribute('data-feedback', feedback.id);
+      input.setAttribute('aria-describedby', feedback.id);
+      if (removeHint !== null) {
+        removeHint.textContent = ' topic ' + n;
+      }
+    });
+  }
+
+  function updateButtons() {
+    const count = rows().length;
+    const atMin = count <= MIN;
+    const atMax = count >= MAX;
+
+    rows().forEach(function (row) {
+      const remove = row.querySelector('[data-pc-remove-topic]');
+      remove.disabled = atMin;
+      if (atMin) {
+        remove.title = REMOVE_TITLE;
+      } else {
+        remove.removeAttribute('title');
+      }
+    });
+
+    addButton.disabled = atMax;
+    help.textContent = atMax ? HELP_FULL : HELP_DEFAULT;
+  }
+
+  // Later rows that repeat an earlier name (ignoring case and outer spaces) are invalid.
+  function checkDuplicates() {
+    const seen = {};
+    rows().forEach(function (row) {
+      const input = inputOf(row);
+      const key = input.value.trim().toLowerCase();
+      if (key !== '' && Object.prototype.hasOwnProperty.call(seen, key)) {
+        input.setCustomValidity(DUPLICATE_MESSAGE);
+      } else {
+        input.setCustomValidity('');
+        if (key !== '') {
+          seen[key] = true;
+        }
+      }
+    });
+  }
+
+  function newRow() {
+    const template = rows()[0];
+    const row = template.cloneNode(true);
+    const input = inputOf(row);
+    input.value = '';
+    input.classList.remove('is-invalid');
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('autofocus');
+    input.setCustomValidity('');
+    row.querySelector('.invalid-feedback').textContent = '';
+    return row;
+  }
+
+  addButton.addEventListener('click', function () {
+    if (rows().length >= MAX) {
+      return;
+    }
+    const row = newRow();
+    list.appendChild(row);
+    renumber();
+    updateButtons();
+    inputOf(row).focus();
+  });
+
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-pc-remove-topic]');
+    if (button === null || button.disabled) {
+      return;
+    }
+    const row = button.closest('.pc-topic-field');
+    const all = rows();
+    const index = all.indexOf(row);
+    if (all.length <= MIN || index < 0) {
+      return;
+    }
+    row.parentNode.removeChild(row);
+    renumber();
+    checkDuplicates();
+    updateButtons();
+    // Keep focus in the list: the row that moved up, or the new last row.
+    const remaining = rows();
+    inputOf(remaining[Math.min(index, remaining.length - 1)]).focus();
+  });
+
+  list.addEventListener('input', checkDuplicates);
+
+  // Without JS the buttons stay hidden and the form keeps its server-rendered rows.
+  rows().forEach(function (row) {
+    row.querySelector('[data-pc-remove-topic]').hidden = false;
+  });
+  addButton.hidden = false;
+  renumber();
+  checkDuplicates();
+  updateButtons();
+}());
