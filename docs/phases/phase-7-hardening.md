@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Not started |
+| **Status** | **In progress.** The analysis was confirmed by the owner on 2026-12-01 (decisions D1–D6 below). Branch: `phase-7/hardening`. |
 | **Slices** | S9 |
 | **Goal** | Turn a working app into a release candidate: full audits from every reviewer, full regression on a fresh database, the SEO and performance targets met, and a LAN demo rehearsal |
 | **Requirements** | Module 7 (states table), NFR-1 to NFR-10, SEC-1 to SEC-10, SEO-1 to SEO-10, SM-1 |
@@ -16,6 +16,17 @@
 - [design.md §14](../design.md#14-design-review-checklist-run-after-each-slice-that-touches-ui) (UI review checklist)
 - [testing.md](../testing.md) (TC-01 to TC-17, and the NFR checks in §4)
 - All earlier `docs/reviews/*`, including `deferred.md`
+
+## Owner decisions for this phase (2026-12-01)
+
+| # | Decision |
+| --- | --- |
+| D1 | The fresh database: back up the current one (`mysqldump`, session scratchpad), then rebuild from `sql/schema.sql` and `sql/seed.sql`. The full regression runs on it, and it stays as the clean seed afterwards. |
+| D2 | SM-1: QA runs a simulated 5-device flow on the LAN first; the real rehearsal is the owner's, with 5 or more physical devices on the same Wi-Fi, following a one-page script. |
+| D3 | Lighthouse is run by the owner from Chrome DevTools (Incognito, no extensions); the SEO reviewer measures LCP, CLS and the rest through headless Chrome meanwhile. No npm download. |
+| D4 | SEC-1-2 and SEC-1-3 are fixed in XAMPP's Apache config (`ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`) after a backup, with the steps added to `integrations.md`. |
+| D5 | SEC-1-7: strict `sql_mode` is set per connection in `db.php` (app only, not the server). |
+| D6 | The deferred Low UI items (UI-3-6, UI-3-10, UI-4-12, UI-4-7 3 m part) are re-checked by the UI reviewer; cheap fixes are made, the rest stay deferred to Phase 8. The 3 m check is the owner's. |
 
 ## Tasks
 
